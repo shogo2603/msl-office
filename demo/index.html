@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MSL Office attendance demo</title>
+<meta name="claude:search" content="A working demo of an office attendance app with sample staff. Switch between owner, admin, employee and shared office iPad views to try check-in with a selfie and location limit, a PIN punch clock, pay period reports, time corrections and leave approvals. Staff screens are in English and admin screens in Japanese.">
+<meta name="theme-color" content="#0e1a5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MSL Office">
+<style>
+:root{--navy:#0e1a5c;--blue:#1f6feb;--ink:#14182b;--mute:#667085;--line:#e4e7ee;--bg:#f5f7fb;--card:#fff;--ok:#12805c;--okbg:#e3f6ee;--warn:#b54708;--warnbg:#fff1e3;--bad:#c0392b;--badbg:#fdeceb}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5;padding-bottom:84px}
+h1,h2,h3{line-height:1.25;margin:0}h2{font-size:20px;margin:22px 0 10px}h3{font-size:16px}
+header{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;display:flex;align-items:center;gap:10px;padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top))}
+header b{font-size:17px}header .who{margin-left:auto;font-size:13px;opacity:.85;text-align:right}
+.logo{display:inline-grid;place-items:center;width:56px;height:56px;border-radius:14px;background:var(--navy);color:#fff;font-weight:800;letter-spacing:.5px}
+.wrap{max-width:980px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.note{color:var(--mute);font-size:14px}
+label{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}
+input,select,textarea{width:100%;font:inherit;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;background:#fff;color:var(--ink)}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;min-height:44px;padding:10px 16px;cursor:pointer;background:#eef1f7;color:var(--ink)}
+button.pri{background:var(--blue);color:#fff}button.dark{background:var(--navy);color:#fff}button.bad{background:var(--badbg);color:var(--bad)}
+button.sm{min-height:34px;padding:4px 10px;font-size:14px;border-radius:9px}button.big{font-size:19px;min-height:58px;padding:12px 26px;border-radius:16px}
+button:disabled{opacity:.5}
+.badge{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:1px 8px;background:#eef1f7;color:#344054;margin:2px 4px 2px 0;white-space:nowrap}
+.badge.ok{background:var(--okbg);color:var(--ok)}.badge.warn{background:var(--warnbg);color:var(--warn)}.badge.bad{background:var(--badbg);color:var(--bad)}
+.big-time{font-size:34px;font-weight:800;letter-spacing:.5px}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}.stat div{background:#f2f4f9;border-radius:12px;padding:10px}.stat b{display:block;font-size:22px}.stat span{font-size:13px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}th{font-size:12px;color:var(--mute);font-weight:700}
+.tbl{overflow-x:auto}
+.ph{width:40px;height:40px;border-radius:8px;object-fit:cover;background:#eef1f7;cursor:zoom-in;vertical-align:middle}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs a{flex:1;max-width:140px;text-align:center;padding:10px 2px;font-size:12px;font-weight:700;color:var(--mute);text-decoration:none}nav.tabs a i{display:block;font-style:normal;font-size:20px}nav.tabs a.on{color:var(--blue)}
+.view{display:none}.view.on{display:block}
+.sheet{position:fixed;inset:0;background:#0008;z-index:50;display:none;align-items:flex-end;justify-content:center}.sheet.on{display:flex}
+.sheet .in{background:#fff;width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px}
+@media(min-width:700px){.sheet{align-items:center}.sheet .in{border-radius:20px}}
+.shot{display:grid;place-items:center;border:2px dashed var(--line);border-radius:14px;min-height:150px;text-align:center;color:var(--mute);position:relative;overflow:hidden;margin-top:10px}
+.shot input{position:absolute;inset:0;opacity:0;cursor:pointer}.shot img{max-width:100%;max-height:240px}
+.loc{padding:8px 12px;border-radius:10px;background:#eef1f7;font-size:14px;margin-top:8px}.loc.ok{background:var(--okbg);color:var(--ok)}.loc.warn{background:var(--warnbg);color:var(--warn)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:12px;padding:10px 16px;z-index:90;display:none;max-width:90vw;text-align:center}
+.zoom{position:fixed;inset:0;background:#000d;z-index:95;display:none;place-items:center}.zoom img{max-width:94vw;max-height:90vh;border-radius:12px}
+.days label{display:inline-flex;align-items:center;gap:4px;margin:4px 10px 4px 0;font-weight:500}.days input{width:auto;min-height:0}
+/* kiosk */
+body.kiosk{background:var(--navy);color:#fff;padding:0}
+body.kiosk header,body.kiosk nav.tabs{display:none}
+.k-top{text-align:center;padding:26px 16px 10px}.k-clock{font-size:64px;font-weight:800;line-height:1}.k-date{opacity:.8;font-size:18px;margin-top:6px}
+.k-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;padding:16px;max-width:1100px;margin:0 auto}
+.k-grid button{background:#fff;color:var(--ink);min-height:96px;font-size:20px;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.k-grid button small{font-size:13px;font-weight:600;color:var(--mute)}.k-grid button.in{box-shadow:inset 0 0 0 4px #2ecc71}.k-grid button.done{opacity:.55}
+.k-modal{position:fixed;inset:0;background:#0b1240f2;z-index:60;display:none;align-items:center;justify-content:center;flex-direction:column;padding:20px;text-align:center}.k-modal.on{display:flex}
+.pad{display:grid;grid-template-columns:repeat(3,88px);gap:12px;margin-top:16px}.pad button{min-height:76px;font-size:28px;border-radius:18px;background:#fff;color:var(--ink)}
+.dots{font-size:40px;letter-spacing:12px;margin-top:10px;min-height:56px}
+.k-modal video{width:min(80vw,420px);border-radius:18px;transform:scaleX(-1);background:#000}
+.k-msg{font-size:28px;font-weight:800;margin-top:14px}.k-sub{font-size:18px;opacity:.85;margin-top:6px}
+#demo{background:#fff4c2;color:#4a3b00;padding:10px 12px;font-size:14px;border-bottom:1px solid #e9d98a}
+#demo .row{gap:6px}#demo button{min-height:38px;padding:6px 12px;font-size:14px;background:#fff;border:1.5px solid #e2cf74}#demo button.on{background:#0e1a5c;color:#fff;border-color:#0e1a5c}
+#demo b{margin-right:4px}#dHint{margin-top:6px}
+</style>
+</head>
+<body>
+<div id="demo"><div class="row"><b>デモ（見本のデータ）</b><span>だれの画面？</span>
+<button data-as="u_owner" class="on">オーナー Shogo</button><button data-as="u_juu">管理者 Takaki</button><button data-as="u_ben">スタッフ Ben</button><button data-as="u_ipad">打刻用 iPad</button></div>
+<div class="row" style="margin-top:6px"><span>スマホの場所：</span><button data-far="0" class="on">📍 オフィスにいる</button><button data-far="1">🚶 5km はなれている</button><button id="dReset">最初から</button></div>
+<div id="dHint" class="note" style="color:#6b5800"></div></div>
+<header><b>MSL Office</b><span class="note" style="color:#fff;opacity:.7">Attendance</span><div class="who" id="who"></div></header>
+<div id="gate" class="wrap" style="display:none"></div>
+
+<!-- EMPLOYEE: TODAY -->
+<section class="view" id="v-today"><div class="wrap">
+  <div class="card">
+    <div class="note" id="tDate"></div>
+    <h2 style="margin:4px 0 12px" id="tHello"></h2>
+    <div id="tBox"></div>
+  </div>
+  <h2>This pay period <span class="note" id="tPer"></span></h2>
+  <div class="card"><div class="stat" id="tStat"></div></div>
+</div></section>
+
+<!-- EMPLOYEE: RECORDS -->
+<section class="view" id="v-records"><div class="wrap">
+  <h2>My records</h2>
+  <div class="card"><label for="rPer">Pay period</label><select id="rPer"></select><div class="stat" style="margin-top:12px" id="rStat"></div></div>
+  <div class="card tbl" id="rList"></div>
+</div></section>
+
+<!-- EMPLOYEE: LEAVE -->
+<section class="view" id="v-leave"><div class="wrap">
+  <h2>Leave request</h2>
+  <form class="card" id="lForm">
+    <label for="lType">Type</label><select id="lType"><option>Vacation leave</option><option>Sick leave</option><option>Emergency leave</option><option>Unpaid leave</option><option>Other</option></select>
+    <div class="grid2" style="gap:8px"><div><label for="lFrom">From</label><input type="date" id="lFrom" required></div><div><label for="lTo">To</label><input type="date" id="lTo" required></div></div>
+    <label for="lNote">Note (optional)</label><input id="lNote" placeholder="Reason">
+    <button class="pri" style="margin-top:12px">Send request</button>
+  </form>
+  <h2>My requests</h2><div id="lList"></div>
+</div></section>
+
+<!-- EMPLOYEE: ME -->
+<section class="view" id="v-me"><div class="wrap">
+  <h2>My account</h2>
+  <div class="card"><div id="meInfo"></div>
+    <label for="meName">Name</label><div class="row"><input id="meName" style="flex:1"><button id="meNameGo">Save</button></div></div>
+  <div class="card"><h3>Office iPad PIN</h3><p class="note" id="pinNote">Set a 4-digit PIN to check in on the office iPad.</p>
+    <div class="grid2" style="gap:8px"><div><label for="pin1">New PIN</label><input id="pin1" inputmode="numeric" maxlength="4" pattern="[0-9]*" autocomplete="off"></div><div><label for="pin2">Repeat PIN</label><input id="pin2" inputmode="numeric" maxlength="4" pattern="[0-9]*" autocomplete="off"></div></div>
+    <button class="pri" id="pinGo" style="margin-top:10px">Save PIN</button></div>
+  <div class="card"><button id="logout">Sign out</button></div>
+</div></section>
+
+<!-- ADMIN: BOARD -->
+<section class="view" id="v-board"><div class="wrap">
+  <h2>今日の出勤状況</h2>
+  <div class="card"><div class="stat" id="bStat"></div></div>
+  <div class="card tbl" id="bList"></div>
+</div></section>
+
+<!-- ADMIN: REPORT -->
+<section class="view" id="v-report"><div class="wrap">
+  <h2>締めごとの集計</h2>
+  <div class="card"><div class="row"><select id="pPer" style="flex:1;min-width:200px"></select><button id="pCsv">⬇ 集計 CSV</button><button id="pDtr">⬇ 日ごと CSV</button></div>
+    <p class="note" style="margin:8px 0 0">勤務時間＝出勤から退勤まで（休憩を引く）。遅刻＝始業より後に出勤。早退＝終業より前に退勤。</p></div>
+  <div class="card tbl" id="pTable"></div>
+  <div id="pDetail"></div>
+</div></section>
+
+<!-- ADMIN: LEAVE -->
+<section class="view" id="v-approve"><div class="wrap">
+  <h2>休みの申請</h2>
+  <div id="aPending"></div>
+  <h2>これまでの申請</h2>
+  <div class="card tbl" id="aHist"></div>
+</div></section>
+
+<!-- ADMIN: PEOPLE + SETTINGS -->
+<section class="view" id="v-admin"><div class="wrap">
+  <h2>メンバー</h2>
+  <p class="note">役割を変えられるのはオーナーだけです。「打刻用iPad」はオフィスの iPad 用のアカウントです（打刻だけできます）。</p>
+  <div class="card tbl" id="peopleList"></div>
+  <h2>設定</h2>
+  <form class="card" id="sForm">
+    <div class="grid2" style="gap:8px">
+      <div><label for="sStart">始業</label><input type="time" id="sStart"></div>
+      <div><label for="sEnd">終業</label><input type="time" id="sEnd"></div>
+      <div><label for="sGrace">遅刻の猶予（分）</label><input id="sGrace" inputmode="numeric" placeholder="0"></div>
+      <div><label for="sBreak">休憩（分）</label><input id="sBreak" inputmode="numeric" placeholder="60"></div>
+    </div>
+    <label>出勤日</label><div class="days" id="sDays"></div>
+    <label>オフィスの位置（緯度・経度・はんい m）</label>
+    <div class="grid2" style="gap:8px;grid-template-columns:1fr 1fr 100px"><input id="sLat" inputmode="decimal" aria-label="latitude"><input id="sLng" inputmode="decimal" aria-label="longitude"><input id="sRad" inputmode="numeric" aria-label="radius m" placeholder="300"></div>
+    <div class="row" style="margin-top:8px"><button type="button" id="sHere">📍 今いる場所にする</button><button type="button" id="sOrient">🏢 The Orient Square</button><span class="note" id="sHereNote">はんいはメートルです</span></div>
+    <label for="sHol">祝日（1行に1つ：日付 | 名前 | regular か special）</label>
+    <textarea id="sHol" rows="8" placeholder="2027-01-01 | New Year's Day | regular"></textarea>
+    <p class="note" style="margin:4px 0 0">毎年、政府の発表を確認してください。</p>
+    <button class="pri" style="margin-top:12px">保存</button>
+  </form>
+</div></section>
+
+<!-- KIOSK -->
+<section class="view" id="v-kiosk">
+  <div class="k-top"><div class="k-clock" id="kClock">--:--</div><div class="k-date" id="kDate"></div><div class="k-sub" style="margin-top:12px">Tap your name to check in or out</div></div>
+  <div class="k-grid" id="kGrid"></div>
+  <p style="text-align:center;opacity:.5;font-size:13px">Office iPad · <a href="#" id="kOut" style="color:#fff">sign out</a></p>
+</section>
+<div class="k-modal" id="kPin"><div class="k-msg" id="kPinName"></div><div class="k-sub">Enter your 4-digit PIN</div><div class="dots" id="kDots"></div>
+  <div class="pad" id="kPad"></div><button id="kCancel" style="margin-top:18px;background:transparent;color:#fff">Cancel</button></div>
+<div class="k-modal" id="kCam"><div class="k-msg" id="kCamMsg">Look at the camera</div><video id="kVid" autoplay playsinline muted></video><div class="k-sub" id="kCount"></div>
+  <input type="file" id="kFile" accept="image/*" capture="user" style="display:none"></div>
+<div class="k-modal" id="kDone"><div style="font-size:72px" id="kIcon">✓</div><div class="k-msg" id="kDoneMsg"></div><div class="k-sub" id="kDoneSub"></div></div>
+
+<!-- CHECK-IN SHEET (phone) -->
+<div class="sheet" id="sh"><div class="in" role="dialog" aria-modal="true" aria-labelledby="shT">
+  <div class="row" style="justify-content:space-between"><h2 id="shT" style="margin:0">Check in</h2><button class="sm" id="shX">Close</button></div>
+  <div class="loc" id="shLoc"></div>
+  <div class="shot" id="shot"><span id="shotTxt">Tap to take a selfie</span><input type="file" id="shFile" accept="image/*" capture="user" aria-label="Selfie"></div>
+  <button class="pri big" style="width:100%;margin-top:14px" id="shGo">Send</button>
+</div></div>
+
+<!-- FIX SHEET (admin) -->
+<div class="sheet" id="fx"><form class="in" id="fxForm">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">時刻の修正</h2><button type="button" class="sm" id="fxX">閉じる</button></div>
+  <p id="fxWho" style="margin:8px 0"></p>
+  <div class="grid2" style="gap:8px"><div><label for="fxIn">出勤</label><input type="time" id="fxIn"></div><div><label for="fxOut">退勤</label><input type="time" id="fxOut"></div></div>
+  <label for="fxWhy">理由（必須）</label><input id="fxWhy" required placeholder="退勤の打刻を忘れた">
+  <p class="note">元の時刻と、だれがいつ直したかは記録に残ります。</p>
+  <div id="fxLog"></div>
+  <button class="pri" style="margin-top:10px;width:100%">保存</button>
+</form></div>
+
+<!-- JOIN -->
+<div class="sheet" id="jn"><form class="in" id="jForm">
+  <h2>Welcome to MSL Office</h2><p class="note">Enter your full name. The admin will see this name in reports.</p>
+  <label for="jName">Full name</label><input id="jName" required>
+  <div class="card" style="margin:14px 0 0;background:#f2f4f9;font-size:14px"><b>What this app records</b><br>When you check in or out, it saves the time, a selfie, and your location at that moment (phone only). It is used only for attendance and payroll. Only the admins can see it. Location is not tracked at any other time.</div>
+  <label style="font-weight:500;display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="jOk" required style="width:auto;min-height:0;margin-top:4px">I understand and agree.</label>
+  <button class="pri" style="width:100%;margin-top:14px">Start</button>
+</form></div>
+
+<div class="sheet" id="csvS"><div class="in"><div class="row" style="justify-content:space-between"><h2 style="margin:0">CSV <span class="note" id="csvN"></span></h2><button class="sm" id="csvX">閉じる</button></div>
+<p class="note">デモではファイル保存の代わりに、中身をここに出します。本番では CSV ファイルがダウンロードされ、Excel やスプレッドシートで開けます。</p>
+<textarea id="csvT" rows="12" readonly style="font-size:13px"></textarea><button class="pri" id="csvC" style="margin-top:10px">コピー</button></div></div>
+<div class="zoom" id="zoom"><img alt="" id="zoomImg"></div>
+<div class="toast" id="toast" role="status"></div>
+<nav class="tabs" id="tabs"></nav>
+
+<script>
+/* DEMO backend: works in memory with sample data. The real app uses Supabase. */
+window.DEMO=(()=>{
+  const TZ='Asia/Manila',OFF={lat:14.5853,lng:121.0613};
+  const tdy=()=>new Date().toLocaleDateString('en-CA',{timeZone:TZ});
+  const add=(s,n)=>{const d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+  const dowOf=s=>new Date(s+'T00:00:00Z').getUTCDay();
+  const at=(d,t)=>Date.parse(`${d}T${t}:00+08:00`);
+  const nowMin=()=>{const t=new Date().toLocaleTimeString('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});return +t.slice(0,2)*60+ +t.slice(3)};
+  const pad=n=>String(n).padStart(2,'0'),hhmm=m=>`${pad(Math.floor(m/60))}:${pad(m%60)}`;
+  const dist=(a,b)=>{const R=6371000,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lng-a.lng),h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(h)))};
+  const clone=x=>x===undefined?x:JSON.parse(JSON.stringify(x));
+  const merge=(a,b)=>{for(const k in b){if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==='object')merge(a[k],b[k]);else a[k]=b[k]}return a};
+  const COLORS=['#4f7cff','#e8743b','#19a979','#d14f8b','#8e6ad8','#c9a227','#2b9bb5'];
+  const photo=(name='?')=>{const ini=name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase(),c=COLORS[[...name].reduce((a,ch)=>a+ch.charCodeAt(0),0)%COLORS.length];
+    return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="${c}"/><circle cx="60" cy="48" r="24" fill="#f3d2b5"/><path d="M18 120c4-26 22-38 42-38s38 12 42 38z" fill="#fff" opacity=".9"/><text x="60" y="114" font-family="Arial" font-weight="700" font-size="16" text-anchor="middle" fill="${c}">${ini}</text></svg>`)};
+  const store={},photos={},pins={},fails={},listeners=new Set();
+  let cur='u_owner',far=false,pc=0;
+  const role=()=>store['members/'+cur]?.role,staff=()=>['admin','owner'].includes(role());
+  const canRead=(p,d)=>{const [c,id]=p.split('/');if(c==='office'||staff())return true;if(c==='members')return id===cur;return d.uid===cur};
+  const fire=()=>listeners.forEach(l=>l());
+  const notify=()=>queueMicrotask(fire);
+  function write(p,data,isMerge,sys){const [c]=p.split('/'),old=store[p],now=Date.now();let d=isMerge&&old?merge(clone(old),clone(data)):clone(data);
+    if(c==='att'&&!sys){
+      for(const k of ['in','out']){if(old?.[k])d[k]=old[k];else if(d[k]){d[k].at=now;if(d[k].lat!=null){d[k].dist=dist(d[k],OFF);d[k].near=d[k].dist<=300+Math.min(d[k].acc||0,100)}
+        if(k==='in'&&role()==='employee'&&!d[k].near)throw {code:'not_at_office'}}}
+      if(data.fix){if(staff()){d.fix={...data.fix,by:cur,at:now};d.log=[...(old?.log||[]),{...d.fix}]}else{d.fix=old?.fix;d.log=old?.log}}}
+    if(c==='leave'&&!sys){if(!old)d.status='pending';else if(data.status&&data.status!==old.status){d.by=cur;d.decidedAt=now}}
+    store[p]=d;notify()}
+  const snapDoc=p=>{const d=store[p],ok=d&&canRead(p,d);return {exists:!!ok,id:p.split('/')[1],data:()=>ok?clone(d):undefined}};
+  const snapCol=c=>({docs:Object.keys(store).filter(p=>p.startsWith(c+'/')&&canRead(p,store[p])).map(p=>({id:p.slice(c.length+1),data:()=>clone(store[p])}))});
+  const listen=(get,fn)=>{const l=()=>fn(get());listeners.add(l);l();return()=>listeners.delete(l)};
+  const db={doc:p=>({get:async()=>snapDoc(p),set:async d=>write(p,d,false),update:async d=>write(p,d,true),delete:async()=>{delete store[p];notify()},onSnapshot:fn=>listen(()=>snapDoc(p),fn)}),
+    collection:c=>({add:async d=>{const id='x'+Math.random().toString(36).slice(2,10);write(c+'/'+id,d,false);return {id}},get:async()=>snapCol(c),onSnapshot:fn=>listen(()=>snapCol(c),fn)})};
+  const putPhoto=src=>{const id='ph'+(++pc);photos[id]=src;return id};
+  const assets={upload:async x=>({id:putPhoto(typeof x==='string'?x:await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(x)}))})};
+  const people=()=>Object.entries(store).filter(([p,m])=>p.startsWith('members/')&&['employee','admin'].includes(m.role)&&m.active!==false).map(([p,m])=>[p.slice(8),m]);
+  const rpcs={
+    kiosk_roster:()=>{const k=tdy();return people().map(([uid,m])=>{const a=store[`att/${k}_${uid}`];return {uid,name:m.name,pin:!!pins[uid],in:a?.in?.at||null,out:a?.out?.at||null}}).sort((a,b)=>a.name.localeCompare(b.name))},
+    kiosk_punch:({p_uid,p_pin,p_photo})=>{const f=fails[p_uid]||{n:0,until:0};if(f.until>Date.now())return {error:'locked'};
+      if(pins[p_uid]!==p_pin){f.n++;if(f.n>=5){f.until=Date.now()+300000;f.n=0}fails[p_uid]=f;return {error:'wrong pin'}}fails[p_uid]={n:0,until:0};
+      const k=tdy(),p=`att/${k}_${p_uid}`,a=store[p],now=Date.now(),ph=putPhoto(p_photo);
+      if(!a?.in){write(p,{...(a||{}),uid:p_uid,date:k,in:{at:now,photo:ph,via:'kiosk',near:true}},false,true);return {kind:'in',at:now}}
+      if(!a.out){write(p,{out:{at:now,photo:ph,via:'kiosk',near:true}},true,true);return {kind:'out',at:now}}
+      throw new Error('already done')},
+    set_my_pin:({p_pin})=>{pins[cur]=p_pin;write('members/'+cur,{hasPin:true},true,true)},
+    set_pin_for:({p_uid,p_pin})=>{pins[p_uid]=p_pin;write('members/'+p_uid,{hasPin:true},true,true)}};
+  /* ---- sample data ---- */
+  (()=>{const k=tdy(),y=+k.slice(0,4);let s=1;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647},ri=(a,b)=>a+Math.floor(rnd()*(b-a+1));
+    const M={u_owner:['Shogo','owner'],u_juu:['Takaki','admin'],u_ana:['Ana Santos','employee'],u_ben:['Ben Cruz','employee'],u_carla:['Carla Reyes','employee'],u_dan:['Dan Lim','employee'],u_ella:['Ella Garcia','employee'],u_ipad:['Office iPad','kiosk']};
+    for(const [id,[name,role]] of Object.entries(M)){store['members/'+id]={name,role,active:true,start:add(k,-60),hasPin:['employee','admin'].includes(role)&&id!=='u_ben'};if(store['members/'+id].hasPin)pins[id]='1234';photos['face_'+id]=photo(name)}
+    const H=[];for(const yy of [y-1,y,y+1])H.push({date:`${yy}-01-01`,name:"New Year's Day",type:'regular'},{date:`${yy}-12-08`,name:'Immaculate Conception',type:'special'},{date:`${yy}-12-24`,name:'Christmas Eve',type:'special'},{date:`${yy}-12-25`,name:'Christmas Day',type:'regular'},{date:`${yy}-12-30`,name:'Rizal Day',type:'regular'},{date:`${yy}-12-31`,name:'Last Day of the Year',type:'special'});
+    store['office/holidays']={list:H};store['office/settings']={start:'10:00',end:'18:00',grace:0,breakMin:60,days:[1,2,3,4,5],lat:OFF.lat,lng:OFF.lng,radius:300};
+    const hol=new Set(H.map(h=>h.date)),work=d=>[1,2,3,4,5].includes(dowOf(d))&&!hol.has(d);
+    const punch=(uid,d,inM,outM,via)=>{const ph='face_'+uid,mk=m=>({at:at(d,hhmm(m)),photo:ph,via,near:true,...(via==='phone'?{dist:ri(15,140)}:{})});store[`att/${d}_${uid}`]={uid,date:d,in:mk(inM),...(outM?{out:mk(outM)}:{})}};
+    const emp=['u_juu','u_ana','u_ben','u_carla','u_dan','u_ella'];
+    const carlaOff=[add(k,-14),add(k,-13)].filter(work);
+    for(let i=25;i>=1;i--){const d=add(k,-i);if(!work(d))continue;
+      for(const u of emp){if(u==='u_ella'&&i===9)continue;if(u==='u_carla'&&carlaOff.includes(d))continue;
+        let inM=ri(580,599);if(u==='u_ben'&&rnd()<.5)inM=ri(605,628);if(u==='u_dan'&&rnd()<.2)inM=ri(603,615);
+        let outM=ri(1080,1100);if(u==='u_ella'&&i===6)outM=1050;if(u==='u_dan'&&i===4)outM=null;
+        punch(u,d,inM,outM,rnd()<.6?'kiosk':'phone')}
+      if(i===8){const p=`att/${d}_u_ana`;if(store[p]){const fx={in:'09:55',out:'18:05',reason:'iPad がネットにつながらなかった',by:'u_juu',at:at(d,'18:30')};store[p].fix=fx;store[p].log=[fx]}}}
+    const nm=nowMin();if(work(k))[['u_ella',587,'phone'],['u_ana',592,'kiosk'],['u_juu',598,'phone'],['u_dan',614,'kiosk']].forEach(([u,m,v])=>{if(nm>=m)punch(u,k,m,nm>=1085&&u!=='u_dan'?1082+ri(0,8):null,v)});
+    store['leave/l1']={uid:'u_carla',type:'Vacation leave',from:k,to:add(k,1),note:'Family trip',status:'approved',by:'u_owner',at:Date.now()-5*864e5};
+    store['leave/l2']={uid:'u_dan',type:'Sick leave',from:add(k,2),to:add(k,2),note:'Doctor appointment',status:'pending',at:Date.now()-36e5};
+    if(carlaOff.length)store['leave/l3']={uid:'u_carla',type:'Emergency leave',from:carlaOff[0],to:carlaOff[carlaOff.length-1],note:'',status:'approved',by:'u_juu',at:Date.now()-20*864e5};
+    store['leave/l4']={uid:'u_ben',type:'Vacation leave',from:add(k,-3),to:add(k,-3),note:'',status:'rejected',by:'u_owner',at:Date.now()-10*864e5};
+  })();
+  const toast=m=>{const t=document.getElementById('toast');if(t){t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3200)}};
+  window.GL={start:b=>b(),logout:()=>toast('デモではサインアウトしません'),img:id=>photos[id]||'',onImg:null,
+    locate:async()=>{await new Promise(r=>setTimeout(r,400));return far?{lat:14.5547,lng:121.0244,acc:12}:{lat:14.5856,lng:121.0614,acc:10}},
+    dist,rpc:async(fn,a)=>clone(await rpcs[fn](a||{})),get uid(){return cur},get name(){return store['members/'+cur]?.name||''},get email(){return (store['members/'+cur]?.name||'').split(' ')[0].toLowerCase()+'@example.com'}};
+  return {use:async n=>n==='db'?db:assets,photo,
+    as(uid){cur=uid;fire();window.__demoSwitch?.()},
+    setFar(v){far=v}};
+})();
+</script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TZ='Asia/Manila';
+const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:TZ});
+const hm=ms=>ms?new Date(ms).toLocaleTimeString('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}):'';
+const minOf=ms=>{const t=hm(ms);return t?+t.slice(0,2)*60+ +t.slice(3):null};
+const toMin=s=>s&&/^\d\d:\d\d$/.test(s)?+s.slice(0,2)*60+ +s.slice(3):null;
+const fmtMin=m=>m==null?'':`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+const hrs=m=>(m/60).toFixed(2).replace(/\.00$/,'');
+const dObj=s=>new Date(s+'T00:00:00Z');
+const addDays=(s,n)=>{const d=dObj(s);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const dow=s=>dObj(s).getUTCDay();
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const DOWJ=['日','月','火','水','木','金','土'];
+const dLabel=(s,ja)=>ja?`${+s.slice(5,7)}/${+s.slice(8)}（${DOWJ[dow(s)]}）`:`${s.slice(5).replace('-','/')} ${DOW[dow(s)]}`;
+const LTJ={'Vacation leave':'休暇','Sick leave':'病気休暇','Emergency leave':'緊急休暇','Unpaid leave':'無給休暇','Other':'その他'};const ltj=t=>LTJ[t]||t;
+const img=id=>GL.img(id);
+const OFFICE={lat:14.5853,lng:121.0613,radius:300};
+let toastT;function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',3200)}
+
+let db,me,S={members:{},att:{},leave:{},set:{},hol:{list:[]},ready:{}};
+const mine=()=>S.members[me]||{};
+const role=(id=me)=>S.members[id]?.role||'';
+const isAdmin=()=>['admin','owner'].includes(role());
+const people=()=>Object.entries(S.members).filter(([,m])=>['employee','admin'].includes(m.role)&&m.active!==false).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||''));
+const nameOf=id=>S.members[id]?.name||'—';
+const set=()=>({start:'10:00',end:'18:00',grace:0,breakMin:60,days:[1,2,3,4,5],...S.set});
+const office=()=>{const s=S.set;return s.lat?{lat:+s.lat,lng:+s.lng,radius:+s.radius||300}:OFFICE};
+const holidays=()=>{const o={};(S.hol.list||[]).forEach(h=>o[h.date]=h);return o};
+
+/* ---------- periods ---------- */
+function periodOf(date){const y=+date.slice(0,4),m=+date.slice(5,7),d=+date.slice(8);const last=new Date(Date.UTC(y,m,0)).getUTCDate();const mm=String(m).padStart(2,'0');
+  return d<=15?{from:`${y}-${mm}-01`,to:`${y}-${mm}-15`}:{from:`${y}-${mm}-16`,to:`${y}-${mm}-${last}`}}
+const perLabel=p=>`${p.from.replace(/-/g,'/')} – ${p.to.slice(5).replace('-','/')}`;
+function periodList(n=8){const out=[];let p=periodOf(today());for(let i=0;i<n;i++){out.push(p);p=periodOf(addDays(p.from,-1))}return out}
+function fillPer(sel,ja){const cur=sel.value;sel.innerHTML=periodList().map((p,i)=>`<option value="${p.from}|${p.to}">${perLabel(p)}${i===0?(ja?'（今の締め）':' (now)'):''}</option>`).join('');if(cur)sel.value=cur}
+const perVal=sel=>{const [from,to]=sel.value.split('|');return {from,to}};
+
+/* ---------- day calculation ---------- */
+function att(uid,date){return S.att[`${date}_${uid}`]}
+function leaveOn(uid,date){return Object.values(S.leave).find(l=>l.uid===uid&&l.status==='approved'&&l.from<=date&&date<=l.to)}
+function isWorkday(date){return set().days.map(Number).includes(dow(date))&&!holidays()[date]}
+function dayInfo(uid,date){
+  const a=att(uid,date),st=set(),H=holidays()[date],L=leaveOn(uid,date);
+  const inM=a?.fix?.in?toMin(a.fix.in):a?.in?minOf(a.in.at):null;
+  const outM=a?.fix?.out?toMin(a.fix.out):a?.out?minOf(a.out.at):null;
+  const r={date,a,H,L,work:isWorkday(date),inM,outM,worked:0,late:0,under:0,status:''};
+  if(inM!=null&&outM!=null&&outM>inM){const span=outM-inM;r.worked=Math.max(0,span-(span>=300?+st.breakMin||0:0))}
+  if(inM!=null)r.late=Math.max(0,inM-(toMin(st.start)+(+st.grace||0)));
+  if(outM!=null)r.under=Math.max(0,toMin(st.end)-outM);
+  const past=date<today()||(date===today()&&minOf(Date.now())>toMin(st.end));
+  r.status=inM!=null?'present':L?'leave':!r.work?'off':past?'absent':'';
+  if(r.status!=='present'){r.late=0}
+  return r}
+const startOf=uid=>{const m=S.members[uid]||{};return m.start||(m.joined?new Date(m.joined).toLocaleDateString('en-CA',{timeZone:TZ}):'2000-01-01')};
+function sumUp(uid,p){const o={present:0,absent:0,leave:0,late:0,lateMin:0,under:0,worked:0,holWork:0,days:[]};const st=startOf(uid);
+  for(let d=p.from<st?st:p.from;d<=p.to&&d<=today();d=addDays(d,1)){const r=dayInfo(uid,d);o.days.push(r);
+    if(r.status==='present'){o.present++;o.worked+=r.worked;if(r.late>0){o.late++;o.lateMin+=r.late}o.under+=r.under;if(r.H)o.holWork++}
+    else if(r.status==='absent')o.absent++;else if(r.status==='leave'&&r.work)o.leave++}
+  return o}
+function badges(r,admin){const b=[],J=admin;
+  if(r.H)b.push(`<span class="badge">${esc(r.H.name)}</span>`);
+  if(r.status==='absent')b.push(`<span class="badge bad">${J?'欠勤':'Absent'}</span>`);
+  if(r.status==='leave')b.push(`<span class="badge">${esc(J?ltj(r.L.type):r.L.type)}</span>`);
+  if(r.status==='off'&&!r.H)b.push(`<span class="badge">${J?'休日':'Day off'}</span>`);
+  if(r.late>0)b.push(`<span class="badge warn">${J?`遅刻 ${r.late}分`:`Late ${r.late}m`}</span>`);
+  if(r.under>0&&r.outM!=null)b.push(`<span class="badge warn">${J?`早退 ${r.under}分`:`Undertime ${r.under}m`}</span>`);
+  if(r.inM!=null&&r.outM==null&&r.date<today())b.push(`<span class="badge bad">${J?'退勤の打刻なし':'No check-out'}</span>`);
+  if(r.a?.fix)b.push(`<span class="badge" title="${esc(r.a.fix.reason||'')}">${J?'修正あり':'Edited'}</span>`);
+  if(admin&&r.a?.in){const x=r.a.in;b.push(x.via==='kiosk'?'<span class="badge">iPad</span>':x.dist!=null?`<span class="badge ${x.near?'ok':'warn'}">📍 ${x.dist}m</span>`:'')}
+  return b.join('')}
+function statHTML(o){return `<div><b>${o.present}</b><span>Days present</span></div><div><b>${hrs(o.worked)}</b><span>Hours</span></div><div><b>${o.late}</b><span>Late (${o.lateMin}m)</span></div><div><b>${o.under}m</b><span>Undertime</span></div><div><b>${o.absent}</b><span>Absent</span></div><div><b>${o.leave}</b><span>Leave days</span></div>`}
+function dayRows(o,uid,admin){return `<table><tr>${admin?'<th>日付</th><th>出勤</th><th>退勤</th><th>時間</th>':'<th>Date</th><th>In</th><th>Out</th><th>Hours</th>'}<th></th>${admin?'<th></th>':''}</tr>${o.days.slice().reverse().map(r=>`<tr><td>${dLabel(r.date,admin)}</td>
+  <td>${r.a?.in?.photo&&admin?`<img class="ph" src="${img(r.a.in.photo)}" data-zoom="${esc(r.a.in.photo)}" alt=""> `:''}${fmtMin(r.inM)}</td><td>${r.a?.out?.photo&&admin?`<img class="ph" src="${img(r.a.out.photo)}" data-zoom="${esc(r.a.out.photo)}" alt=""> `:''}${fmtMin(r.outM)}</td>
+  <td>${r.worked?hrs(r.worked):''}</td><td>${badges(r,admin)}</td>${admin?`<td><button class="sm" data-fix="${esc(uid)}|${r.date}">修正</button></td>`:''}</tr>`).join('')}</table>`}
+
+/* ---------- render ---------- */
+const TABS_E=[['today','🕘','Today'],['records','📋','Records'],['leave','🌴','Leave'],['me','👤','Me']];
+const TABS_A=[['board','📊','出勤状況'],['report','🧾','集計'],['approve','✅','休み申請'],['admin','⚙️','設定']];
+function tabs(){const t=role()==='kiosk'?[]:isAdmin()?[['today','🕘','打刻'],...TABS_A,['me','👤','自分']]:TABS_E;
+  $('tabs').innerHTML=t.map(([k,i,l])=>`<a href="#${k}" class="${view()===k?'on':''}"><i>${i}</i>${l}</a>`).join('')}
+const view=()=>{if(role()==='kiosk')return 'kiosk';const h=location.hash.slice(1)||'today';return [...TABS_E,...(isAdmin()?TABS_A:[])].some(t=>t[0]===h)?h:'today'};
+function render(){
+  if(!S.ready.members||!S.members[me])return;
+  document.body.classList.toggle('kiosk',role()==='kiosk');
+  $('gate').style.display='none';const v=view();
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  $('who').innerHTML=`${esc(mine().name)}<br><span style="opacity:.7">${esc({owner:'オーナー',admin:'管理者',employee:'Employee'}[role()]||'')}</span>`;
+  tabs();
+  ({today:rToday,records:rRecords,leave:rLeave,me:rMe,board:rBoard,report:rReport,approve:rApprove,admin:rAdmin,kiosk:rKiosk})[v]?.();
+}
+function busy(){const a=document.activeElement;return a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)&&a.closest('form,#v-me')}
+
+function rToday(){
+  const k=today(),st=set(),a=att(me,k),r=dayInfo(me,k),h=new Date().toLocaleTimeString('en-GB',{timeZone:TZ,hour:'2-digit'});
+  $('tDate').textContent=new Date().toLocaleDateString('en-US',{timeZone:TZ,weekday:'long',month:'long',day:'numeric'})+' · Manila';
+  $('tHello').textContent=`${+h<12?'Good morning':+h<18?'Good afternoon':'Good evening'}, ${(mine().name||'').split(' ')[0]}!`;
+  const H=holidays()[k],L=leaveOn(me,k);
+  let box='';
+  if(!a?.in)box=`<p class="note" style="margin:0 0 10px">Office hours ${esc(st.start)}–${esc(st.end)}${H?` · <b>${esc(H.name)}</b>`:''}${L?` · <b>${esc(L.type)}</b>`:''}</p><button class="pri big" data-ck="in">Check in</button><p class="note">Within ${office().radius}m of the office, with a selfie.${mine().hasPin?' Or use the office iPad.':''}</p>`;
+  else if(!a.out)box=`<div class="row"><div><div class="note">IN</div><div class="big-time">${fmtMin(r.inM)}</div></div><div style="margin-left:auto"><button class="dark big" data-ck="out">Check out</button></div></div><div style="margin-top:6px">${badges(r)}</div>`;
+  else box=`<div class="row" style="gap:24px"><div><div class="note">IN</div><div class="big-time">${fmtMin(r.inM)}</div></div><div><div class="note">OUT</div><div class="big-time">${fmtMin(r.outM)}</div></div><div><div class="note">HOURS</div><div class="big-time">${hrs(r.worked)}</div></div></div><div style="margin-top:6px">${badges(r)}</div><p style="margin:8px 0 0">Thank you for today!</p>`;
+  $('tBox').innerHTML=box;
+  const p=periodOf(k);$('tPer').textContent=perLabel(p);$('tStat').innerHTML=statHTML(sumUp(me,p));
+}
+function rRecords(){if(!$('rPer').options.length)fillPer($('rPer'));const o=sumUp(me,perVal($('rPer')));$('rStat').innerHTML=statHTML(o);$('rList').innerHTML=o.days.length?dayRows(o,me,false):'<p class="note">No days yet.</p>'}
+function rLeave(){
+  const L=Object.entries(S.leave).filter(([,l])=>l.uid===me).sort((a,b)=>b[1].from.localeCompare(a[1].from));
+  $('lList').innerHTML=L.length?L.map(([id,l])=>`<div class="card row"><div style="flex:1"><b>${esc(l.type)}</b> · ${esc(l.from)}${l.to!==l.from?' – '+esc(l.to):''}<div class="note">${esc(l.note||'')}</div></div><span class="badge ${l.status==='approved'?'ok':l.status==='rejected'?'bad':'warn'}">${esc(l.status)}</span>${l.status==='pending'?`<button class="sm" data-lcancel="${esc(id)}">Cancel</button>`:''}</div>`).join(''):'<p class="note">No requests yet.</p>';
+}
+function rMe(){$('meInfo').innerHTML=`<p style="margin:0">${esc(GL.email)}</p>`;if(document.activeElement!==$('meName'))$('meName').value=mine().name||'';$('pinNote').textContent=mine().hasPin?'Your PIN is set. You can change it here.':'Set a 4-digit PIN to check in on the office iPad.'}
+
+function rBoard(){
+  const k=today(),P=people();let inN=0,late=0,away=0,leave=0;
+  const rows=P.map(([id,m])=>{const r=dayInfo(id,k);if(r.inM!=null)inN++;if(r.late>0)late++;if(r.status==='leave')leave++;if(r.inM==null&&r.status!=='leave')away++;
+    return `<tr><td><b>${esc(m.name)}</b></td><td>${r.a?.in?.photo?`<img class="ph" src="${img(r.a.in.photo)}" data-zoom="${esc(r.a.in.photo)}" alt=""> `:''}${fmtMin(r.inM)||'—'}</td><td>${r.a?.out?.photo?`<img class="ph" src="${img(r.a.out.photo)}" data-zoom="${esc(r.a.out.photo)}" alt=""> `:''}${fmtMin(r.outM)}</td><td>${badges(r,true)||(r.inM==null&&r.work?'<span class="badge">まだ</span>':'')}</td><td><button class="sm" data-fix="${esc(id)}|${k}">修正</button></td></tr>`}).join('');
+  $('bStat').innerHTML=`<div><b>${inN}/${P.length}</b><span>出勤</span></div><div><b>${late}</b><span>遅刻</span></div><div><b>${leave}</b><span>休み</span></div><div><b>${away}</b><span>まだ来ていない</span></div>`;
+  $('bList').innerHTML=P.length?`<table><tr><th>名前</th><th>出勤</th><th>退勤</th><th></th><th></th></tr>${rows}</table>`:'<p class="note">まだ社員がいません。社員にURLを送って登録してもらってください。</p>';
+}
+let detailUid=null;
+function rReport(){
+  if(!$('pPer').options.length)fillPer($('pPer'),1);const p=perVal($('pPer'));
+  const R=people().map(([id,m])=>[id,m,sumUp(id,p)]);
+  $('pTable').innerHTML=R.length?`<table><tr><th>名前</th><th>出勤日数</th><th>勤務時間</th><th>遅刻</th><th>早退</th><th>欠勤</th><th>休み</th><th>祝日出勤</th></tr>${R.map(([id,m,o])=>`<tr><td><a href="#report" data-detail="${esc(id)}"><b>${esc(m.name)}</b></a></td><td>${o.present}</td><td>${hrs(o.worked)}</td><td>${o.late}回（${o.lateMin}分）</td><td>${o.under}分</td><td>${o.absent}</td><td>${o.leave}</td><td>${o.holWork}</td></tr>`).join('')}</table><p class="note" style="margin:8px 0 0">名前を押すと、日ごとの記録が見られます。</p>`:'<p class="note">まだ社員がいません。</p>';
+  $('pDetail').innerHTML=detailUid&&S.members[detailUid]?`<h2>${esc(nameOf(detailUid))}</h2><div class="card tbl">${dayRows(sumUp(detailUid,p),detailUid,true)}</div>`:'';
+}
+function rApprove(){
+  const L=Object.entries(S.leave).sort((a,b)=>b[1].from.localeCompare(a[1].from));
+  const pend=L.filter(([,l])=>l.status==='pending');
+  $('aPending').innerHTML=pend.length?pend.map(([id,l])=>`<div class="card"><b>${esc(nameOf(l.uid))}</b> · ${esc(ltj(l.type))}<div>${esc(l.from)}${l.to!==l.from?' – '+esc(l.to):''}</div><div class="note">${esc(l.note||'')}</div><div class="row" style="margin-top:8px"><button class="pri sm" data-lok="${esc(id)}">承認</button><button class="bad sm" data-lno="${esc(id)}">却下</button></div></div>`).join(''):'<p class="note">未対応の申請はありません。</p>';
+  const H=L.filter(([,l])=>l.status!=='pending');
+  $('aHist').innerHTML=H.length?`<table><tr><th>名前</th><th>種類</th><th>日付</th><th>結果</th><th>対応した人</th></tr>${H.map(([,l])=>`<tr><td>${esc(nameOf(l.uid))}</td><td>${esc(ltj(l.type))}</td><td>${esc(l.from)}${l.to!==l.from?' – '+esc(l.to):''}</td><td><span class="badge ${l.status==='approved'?'ok':'bad'}">${l.status==='approved'?'承認':'却下'}</span></td><td>${esc(nameOf(l.by))}</td></tr>`).join('')}</table>`:'<p class="note">まだありません。</p>';
+}
+const RL={employee:'社員',admin:'管理者',kiosk:'打刻用iPad',owner:'オーナー'};
+function rAdmin(){
+  const own=role()==='owner';
+  const M=Object.entries(S.members).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||''));
+  $('peopleList').innerHTML=`<table><tr><th>名前</th><th>役割</th><th>入社日</th><th>在籍</th><th>iPad の PIN</th></tr>${M.map(([id,m])=>`<tr><td><b>${esc(m.name)}</b></td>
+    <td>${own&&id!==me?`<select data-role="${esc(id)}" style="min-height:36px;padding:4px 8px">${Object.entries(RL).map(([v,l])=>`<option value="${v}"${m.role===v?' selected':''}>${l}</option>`).join('')}</select>`:esc(RL[m.role]||m.role)}</td>
+    <td>${['employee','admin'].includes(m.role)?`<input type="date" data-start="${esc(id)}" value="${esc(startOf(id))}" style="min-height:36px;padding:4px 8px">`:''}</td>
+    <td>${m.role==='kiosk'||m.role==='owner'?'':`<input type="checkbox" data-active="${esc(id)}"${m.active!==false?' checked':''} style="width:auto;min-height:0" aria-label="active">`}</td>
+    <td>${['employee','admin'].includes(m.role)?`${m.hasPin?'<span class="badge ok">設定済み</span>':'<span class="badge">なし</span>'} <button class="sm" data-pin="${esc(id)}">リセット</button>`:''}</td></tr>`).join('')}</table>`;
+  if(!$('sForm').dataset.dirty){const s=set();$('sStart').value=s.start;$('sEnd').value=s.end;$('sGrace').value=s.grace??0;$('sBreak').value=s.breakMin??60;
+    $('sDays').innerHTML=DOWJ.map((d,i)=>`<label><input type="checkbox" value="${i}"${s.days.map(Number).includes(i)?' checked':''}>${d}</label>`).join('');
+    const o=office();$('sLat').value=o.lat;$('sLng').value=o.lng;$('sRad').value=o.radius;
+    $('sHol').value=(S.hol.list||[]).map(h=>`${h.date} | ${h.name} | ${h.type||'regular'}`).join('\n')}
+}
+
+/* ---------- kiosk ---------- */
+let roster=[],kWho=null,kDigits='',kStream=null;
+async function loadRoster(){try{roster=await GL.rpc('kiosk_roster')||[];drawGrid()}catch{}}
+function drawGrid(){$('kGrid').innerHTML=roster.length?roster.map(p=>`<button data-k="${esc(p.uid)}" class="${p.out?'done':p.in?'in':''}">${esc(p.name)}<small>${p.out?`OUT ${hm(p.out)}`:p.in?`IN ${hm(p.in)}`:'—'}</small></button>`).join(''):'<p style="grid-column:1/-1;text-align:center;opacity:.7">No employees yet.</p>'}
+function rKiosk(){const n=new Date();$('kClock').textContent=hm(n.getTime());$('kDate').textContent=n.toLocaleDateString('en-US',{timeZone:TZ,weekday:'long',month:'long',day:'numeric'})}
+function kReset(){kWho=null;kDigits='';['kPin','kCam','kDone'].forEach(i=>$(i).classList.remove('on'));if(kStream){kStream.getTracks().forEach(t=>t.stop());kStream=null}}
+function kOpen(uid){const p=roster.find(x=>x.uid===uid);if(!p)return;if(p.out)return kShow('✓',`${p.name}`,`You already checked out today (${hm(p.out)}).`);
+  if(!p.pin)return kShow('🔑',`${p.name}`,'Please set your PIN first: open the app on your phone → Me → Office iPad PIN.');
+  kWho=p;kDigits='';$('kPinName').textContent=p.name;$('kDots').textContent='';$('kPin').classList.add('on')}
+function kShow(icon,msg,sub,ms=3500){$('kPin').classList.remove('on');$('kCam').classList.remove('on');$('kIcon').textContent=icon;$('kDoneMsg').textContent=msg;$('kDoneSub').textContent=sub;$('kDone').classList.add('on');setTimeout(()=>{kReset();loadRoster()},ms)}
+async function kSnap(){
+  $('kPin').classList.remove('on');$('kCam').classList.add('on');$('kCamMsg').textContent=`${kWho.name}, look at the camera`;
+  const v=$('kVid'),ph=DEMO.photo(kWho.name);v.style.display='none';let im=$('kDemoImg');if(!im){im=document.createElement('img');im.id='kDemoImg';im.alt='';im.style.cssText='width:min(60vw,260px);border-radius:18px';v.after(im)}im.src=ph;
+  for(let i=3;i>0;i--){$('kCount').textContent=i;await new Promise(r=>setTimeout(r,600))}$('kCount').textContent='📸';kSend(ph)}
+async function kSend(photo){const p=kWho;$('kCount').textContent='Saving…';
+  try{const r=await GL.rpc('kiosk_punch',{p_uid:p.uid,p_pin:kDigits,p_photo:photo});
+    if(r?.error==='wrong pin')return kShow('✕','Wrong PIN','Please try again.',2500);
+    if(r?.error==='locked')return kShow('🔒','Locked for 5 minutes','Too many wrong PINs. Ask the admin if you forgot it.',4000);
+    kShow('✓',r.kind==='in'?`Good ${+hm(Date.now()).slice(0,2)<12?'morning':'day'}, ${p.name.split(' ')[0]}!`:`See you, ${p.name.split(' ')[0]}!`,`${r.kind==='in'?'IN':'OUT'} ${hm(r.at)}`)}
+  catch(e){kShow('!','Could not save',/already done/.test(e.message)?'You already checked out today.':'Check the Wi-Fi and try again.',3000)}}
+
+/* ---------- phone check-in ---------- */
+let mode='in',photo=null,geo=null;
+function openSheet(m){mode=m;photo=null;$('shFile').value='';$('shot').querySelector('img')?.remove();$('shotTxt').textContent='Tap to take a selfie';
+  $('shT').textContent=m==='in'?'Check in':'Check out';const lo=$('shLoc');lo.className='loc';lo.textContent='📍 Checking your location…';
+  geo=GL.locate().then(g=>{if(g.error){lo.className='loc warn';lo.innerHTML=g.error==='denied'?'📍 Location is off. iPhone: Settings → Privacy → Location Services → Safari → "While Using".':'📍 Could not find your location. Try again near a window.';return g}
+    const o=office(),d=GL.dist(g,o);g.near=d<=o.radius+Math.min(g.acc||0,100);lo.className='loc '+(g.near?'ok':'warn');
+    lo.textContent=g.near?'📍 You are at the office ✓':`📍 You are ${d>=1000?(d/1000).toFixed(1)+' km':d+' m'} from the office.`+(m==='in'?` Check in within ${o.radius} m.`:'');return g});
+  $('sh').classList.add('on')}
+async function shrink(f,max=800){const b=await createImageBitmap(f),s=Math.min(1,max/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise((r,j)=>c.toBlob(x=>x?r(x):j(),'image/jpeg',.75))}
+$('shFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{photo=await shrink(f);$('shot').querySelector('img')?.remove();const im=new Image();im.src=URL.createObjectURL(photo);im.alt='';$('shot').prepend(im);$('shotTxt').textContent=''}catch{toast('Could not read the photo.')}};
+$('shX').onclick=()=>$('sh').classList.remove('on');
+$('shGo').onclick=async()=>{if(!photo)photo=DEMO.photo(mine().name);const btn=$('shGo');btn.disabled=true;btn.textContent='Checking location…';
+  try{const g=await geo;if(mode==='in'&&(!g||g.error||!g.near)){toast(g?.error?'Turn on location to check in.':`Check in within ${office().radius} m of the office.`);return}
+    btn.textContent='Sending…';const assets=await DEMO.use('assets'),pid=(await assets.upload(photo)).id,k=today(),loc=g&&!g.error?{lat:g.lat,lng:g.lng,acc:g.acc}:{loc:g?.error||'none'};
+    if(mode==='in')await db.doc(`att/${k}_${me}`).set({uid:me,date:k,in:{photo:pid,via:'phone',...loc}});
+    else await db.doc(`att/${k}_${me}`).update({out:{photo:pid,via:'phone',...loc}});
+    $('sh').classList.remove('on');toast(mode==='in'?'Checked in. Have a good day!':'Checked out. Thank you!')}
+  catch(e){toast(e?.code==='not_at_office'?`Check in within ${office().radius} m of the office.`:e?.code==='not_today'?'You can only check in for today.':'Could not send. Check your connection.')}
+  finally{btn.disabled=false;btn.textContent='Send'}};
+
+/* ---------- admin fix ---------- */
+let fixKey=null;
+function openFix(uid,date){fixKey={uid,date};const r=dayInfo(uid,date),a=r.a;$('fxWho').innerHTML=`<b>${esc(nameOf(uid))}</b> · ${dLabel(date,1)}<br><span class="note">打刻の記録：出勤 ${hm(a?.in?.at)||'—'} ・ 退勤 ${hm(a?.out?.at)||'—'}</span>`;
+  $('fxIn').value=fmtMin(r.inM);$('fxOut').value=fmtMin(r.outM);$('fxWhy').value='';
+  $('fxLog').innerHTML=a?.log?.length?`<p class="note" style="margin:8px 0 2px">修正の履歴</p>${a.log.map(l=>`<div class="note">• ${new Date(l.at).toLocaleString('en-GB',{timeZone:TZ})} ${esc(nameOf(l.by))}：出勤 ${esc(l.in||'—')} 退勤 ${esc(l.out||'—')} — ${esc(l.reason||'')}</div>`).join('')}`:'';
+  $('fx').classList.add('on')}
+$('fxX').onclick=()=>$('fx').classList.remove('on');
+$('fxForm').onsubmit=async e=>{e.preventDefault();const {uid,date}=fixKey,ref=db.doc(`att/${date}_${uid}`),fix={in:$('fxIn').value,out:$('fxOut').value,reason:$('fxWhy').value.trim()};
+  try{if(att(uid,date))await ref.update({fix});else await ref.set({uid,date,fix});$('fx').classList.remove('on');toast('保存しました')}catch{toast('保存できませんでした')}};
+
+/* ---------- events ---------- */
+document.addEventListener('click',async e=>{
+  const z=e.target.closest('[data-zoom]');if(z){$('zoomImg').src=img(z.dataset.zoom);$('zoom').style.display='grid';return}
+  const t=e.target.closest('button,a[data-detail]');if(!t)return;const d=t.dataset;
+  if(t.id==='kFileBtn'){$('kFile').click();return}
+  if(d.ck)return openSheet(d.ck);
+  if(d.fix){const [u,dt]=d.fix.split('|');return openFix(u,dt)}
+  if(d.detail){e.preventDefault();detailUid=d.detail;rReport();$('pDetail').scrollIntoView({behavior:'smooth'});return}
+  if(d.k)return kOpen(d.k);
+  if(d.digit!=null){if(d.digit==='del')kDigits=kDigits.slice(0,-1);else if(kDigits.length<4)kDigits+=d.digit;$('kDots').textContent='●'.repeat(kDigits.length);if(kDigits.length===4)kSnap();return}
+  try{
+    if(d.lcancel)await db.doc('leave/'+d.lcancel).delete();
+    if(d.lok)await db.doc('leave/'+d.lok).update({status:'approved'});
+    if(d.lno)await db.doc('leave/'+d.lno).update({status:'rejected'});
+    if(d.pin){const p='0000';if(!/^\d{4}$/.test(p))return toast('PIN は4けたの数字です');await GL.rpc('set_pin_for',{p_uid:d.pin,p_pin:p});toast(`${nameOf(d.pin)} さんの PIN を 0000 にしました（デモ）`)}
+  }catch{toast('Could not save')}
+});
+$('zoom').onclick=()=>$('zoom').style.display='none';
+document.addEventListener('change',async e=>{const d=e.target.dataset;try{
+  if(d.role)await db.doc('members/'+d.role).update({role:e.target.value});
+  if(d.active)await db.doc('members/'+d.active).update({active:e.target.checked});
+  if(d.start&&e.target.value)await db.doc('members/'+d.start).update({start:e.target.value});
+}catch{toast('Could not save')}});
+$('kFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const b=await shrink(f,640);const r=new FileReader();r.onload=()=>kSend(r.result);r.readAsDataURL(b)};
+$('kPad').innerHTML=[1,2,3,4,5,6,7,8,9,'',0,'del'].map(n=>n===''?'<span></span>':`<button data-digit="${n}">${n==='del'?'⌫':n}</button>`).join('');
+$('kCancel').onclick=kReset;$('kOut').onclick=e=>{e.preventDefault();GL.logout()};
+$('rPer').onchange=rRecords;$('pPer').onchange=()=>{detailUid=null;rReport()};
+$('lForm').onsubmit=async e=>{e.preventDefault();const from=$('lFrom').value,to=$('lTo').value||from;if(to<from)return toast('"To" must be after "From"');
+  try{await db.collection('leave').add({uid:me,type:$('lType').value,from,to,note:$('lNote').value.trim(),at:Date.now()});$('lNote').value='';toast('Request sent')}catch{toast('Could not send')}};
+$('meNameGo').onclick=async()=>{const n=$('meName').value.trim();if(!n)return;try{await db.doc('members/'+me).update({name:n});toast('Saved')}catch{toast('Could not save')}};
+$('pinGo').onclick=async()=>{const a=$('pin1').value,b=$('pin2').value;if(!/^\d{4}$/.test(a))return toast('PIN must be 4 digits');if(a!==b)return toast('The two PINs are different');
+  try{await GL.rpc('set_my_pin',{p_pin:a});$('pin1').value=$('pin2').value='';toast('PIN saved')}catch{toast('Could not save')}};
+$('logout').onclick=()=>GL.logout();
+$('jForm').onsubmit=async e=>{e.preventDefault();try{await db.doc('members/'+me).set({name:$('jName').value.trim(),role:'employee',active:true,joined:Date.now()});$('jn').classList.remove('on')}catch{toast('Could not save')}};
+$('sForm').oninput=()=>$('sForm').dataset.dirty=1;
+$('sOrient').onclick=()=>{$('sLat').value=OFFICE.lat;$('sLng').value=OFFICE.lng;$('sRad').value=$('sRad').value||300;$('sForm').dataset.dirty=1};
+$('sHere').onclick=async()=>{const n=$('sHereNote');n.textContent='場所をさがしています…';const g=await GL.locate(20000);if(g.error){n.textContent='位置情報をオンにしてください';return}
+  $('sLat').value=g.lat;$('sLng').value=g.lng;$('sForm').dataset.dirty=1;n.textContent=`OK（誤差 ±${g.acc}m）。保存を押してください。`};
+$('sForm').onsubmit=async e=>{e.preventDefault();
+  const hol=$('sHol').value.split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(x=>/^\d{4}-\d\d-\d\d$/.test(x[0])).map(([date,name,type])=>({date,name:name||'Holiday',type:/special/i.test(type||'')?'special':'regular'})).sort((a,b)=>a.date.localeCompare(b.date));
+  const la=parseFloat($('sLat').value),ln=parseFloat($('sLng').value);
+  try{await db.doc('office/settings').set({start:$('sStart').value||'10:00',end:$('sEnd').value||'18:00',grace:parseInt($('sGrace').value)||0,breakMin:parseInt($('sBreak').value)||0,
+      days:[...$('sDays').querySelectorAll('input:checked')].map(i=>+i.value),...(isFinite(la)&&isFinite(ln)?{lat:la,lng:ln,radius:parseInt($('sRad').value)||300}:{})});
+    await db.doc('office/holidays').set({list:hol});delete $('sForm').dataset.dirty;toast('保存しました')}catch{toast('保存できませんでした')}};
+function csv(rows,name){$('csvN').textContent=name;$('csvT').value=rows.map(r=>r.map(v=>{v=String(v??'');return /[",\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v}).join(',')).join('\n');$('csvS').classList.add('on')}
+$('csvX').onclick=()=>$('csvS').classList.remove('on');
+$('csvC').onclick=async()=>{try{await navigator.clipboard.writeText($('csvT').value);toast('コピーしました')}catch{$('csvT').select();toast('全部選んでコピーしてください')}};
+$('pCsv').onclick=()=>{const p=perVal($('pPer'));csv([['名前','出勤日数','勤務時間','遅刻（回）','遅刻（分）','早退（分）','欠勤','休み（日）','祝日出勤'],...people().map(([id,m])=>{const o=sumUp(id,p);return [m.name,o.present,hrs(o.worked),o.late,o.lateMin,o.under,o.absent,o.leave,o.holWork]})],`集計_${p.from}_${p.to}.csv`)};
+$('pDtr').onclick=()=>{const p=perVal($('pPer'));const ST={present:'出勤',absent:'欠勤',leave:'休み',off:'休日','':''};const rows=[['名前','日付','曜日','出勤','退勤','勤務時間','遅刻（分）','早退（分）','状態','祝日','休みの種類','修正','修正の理由']];
+  people().forEach(([id,m])=>sumUp(id,p).days.forEach(r=>rows.push([m.name,r.date,DOWJ[dow(r.date)],fmtMin(r.inM),fmtMin(r.outM),r.worked?hrs(r.worked):'',r.late||'',r.outM!=null&&r.under?r.under:'',ST[r.status]??r.status,r.H?.name||'',r.L?ltj(r.L.type):'',r.a?.fix?'あり':'',r.a?.fix?.reason||''])));
+  csv(rows,`日ごと_${p.from}_${p.to}.csv`)};
+addEventListener('hashchange',()=>{document.querySelectorAll('.sheet.on').forEach(x=>{if(x.id!=='jn')x.classList.remove('on')});render()});
+
+/* ---------- boot ---------- */
+function gate(msg){document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));$('gate').style.display='block';$('gate').innerHTML=`<div class="card" style="margin-top:30px;text-align:center"><div class="logo">MSL</div><p>${msg}</p></div>`}
+let asked=false;
+async function boot(){
+  db=await DEMO.use('db');me=GL.uid;GL.onImg=()=>render();
+  const sub=(q,key,fn)=>q.onSnapshot(s=>{fn(s);S.ready[key]=1;after()},()=>{S.ready[key]=1;after()});
+  const coll=(c,key)=>sub(db.collection(c),key,s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());S[key]=o});
+  coll('members','members');coll('att','att');coll('leave','leave');
+  sub(db.doc('office/settings'),'set',s=>S.set=s.exists?s.data():{});
+  sub(db.doc('office/holidays'),'hol',s=>S.hol=s.exists?s.data():{list:[]});
+  setInterval(()=>{if(role()==='kiosk')rKiosk();else if(view()==='today'&&!document.querySelector('.sheet.on'))rToday()},15000);
+  setInterval(()=>{if(role()==='kiosk'&&!kWho)loadRoster()},30000);
+}
+let kStarted=false;
+function after(){
+  if(S.ready.members&&!S.members[me]&&!asked){asked=true;$('jName').value=GL.name;$('jn').classList.add('on')}
+  if(role()==='kiosk'&&!kStarted){kStarted=true;loadRoster();setInterval(rKiosk,1000)}
+  if(busy())return;render()}
+const HINT={u_owner:'オーナーの画面（日本語）：出勤状況・集計・休み申請・設定。写真を押すと大きくなります。',
+  u_juu:'管理者 Takaki さんの画面（日本語）：オーナーとほぼ同じですが、役割は変えられません。',
+  u_ben:'スタッフの画面（英語）：Today で「Check in」→ そのまま Send（デモは自撮りなしでも送れます）。上で「5km はなれている」にすると打刻できません。Me で PIN を決めると iPad でも打刻できます。',
+  u_ipad:'iPad の画面（英語）：名前を押す → PIN（デモはみんな 1234。Ben は Me で PIN を決めるまで使えません）→ 自動で撮影。'};
+window.__demoSwitch=()=>{me=GL.uid;detailUid=null;document.querySelectorAll('.sheet.on,.k-modal.on').forEach(x=>x.classList.remove('on'));kReset();$('dHint').textContent=HINT[me]||'';
+  const r=role();if(r==='kiosk'){if(!kStarted){kStarted=true;setInterval(rKiosk,1000)}loadRoster();rKiosk()}
+  const h=r==='kiosk'?'':['admin','owner'].includes(r)?'board':'today';if(location.hash.slice(1)!==h)location.hash=h;render();scrollTo(0,0)};
+document.querySelectorAll('#demo [data-as]').forEach(b=>b.onclick=()=>{document.querySelectorAll('#demo [data-as]').forEach(x=>x.classList.toggle('on',x===b));DEMO.as(b.dataset.as)});
+document.querySelectorAll('#demo [data-far]').forEach(b=>b.onclick=()=>{document.querySelectorAll('#demo [data-far]').forEach(x=>x.classList.toggle('on',x===b));DEMO.setFar(b.dataset.far==='1');toast(b.dataset.far==='1'?'スマホが 5km はなれた場所にいることにしました':'スマホがオフィスにいることにしました')});
+$('dReset').onclick=()=>location.reload();
+GL.start(boot);$('dHint').textContent=HINT.u_owner;if(location.hash.slice(1)!=='board')location.hash='board';
+}
+</script>
+</body>
+</html>
