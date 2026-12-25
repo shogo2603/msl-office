@@ -79,6 +79,7 @@ body.kiosk header,body.kiosk nav.tabs{display:none}
     <h2 style="margin:4px 0 12px" id="tHello"></h2>
     <div id="tBox"></div>
   </div>
+  <div id="tWhy"></div>
   <h2>This pay period <span class="note" id="tPer"></span></h2>
   <div class="card"><div class="stat" id="tStat"></div></div>
 </div></section>
@@ -86,7 +87,7 @@ body.kiosk header,body.kiosk nav.tabs{display:none}
 <!-- EMPLOYEE: RECORDS -->
 <section class="view" id="v-records"><div class="wrap">
   <h2>My records</h2>
-  <div class="card"><label for="rPer">Pay period</label><select id="rPer"></select><div class="stat" style="margin-top:12px" id="rStat"></div></div>
+  <div class="card"><label for="rPer">Pay period</label><select id="rPer"></select><div class="stat" style="margin-top:12px" id="rStat"></div><p class="note" id="rMonth" style="margin:10px 0 0"></p></div>
   <div class="card tbl" id="rList"></div>
 </div></section>
 
@@ -123,9 +124,13 @@ body.kiosk header,body.kiosk nav.tabs{display:none}
 <!-- ADMIN: REPORT -->
 <section class="view" id="v-report"><div class="wrap">
   <h2>締めごとの集計</h2>
-  <div class="card"><div class="row"><select id="pPer" style="flex:1;min-width:200px"></select><button id="pCsv">⬇ 集計 CSV</button><button id="pDtr">⬇ 日ごと CSV</button></div>
+  <div class="card"><div class="row"><select id="pPer" style="flex:1;min-width:200px"></select><button id="pCsv">⬇ 集計 CSV</button><button id="pDtr">⬇ 日ごと CSV</button><button class="pri" id="pPay">⬇ 給与用 CSV</button></div>
     <p class="note" style="margin:8px 0 0">勤務時間＝出勤から退勤まで（休憩を引く）。遅刻＝始業より後に出勤。早退＝終業より前に退勤。</p></div>
   <div class="card tbl" id="pTable"></div>
+  <h2>給与計算に使う数字</h2>
+  <div class="card tbl" id="pPayT"></div>
+  <h2>休み・遅刻・早退の理由</h2>
+  <div class="card tbl" id="pWhy"></div>
   <div id="pDetail"></div>
 </div></section>
 
@@ -135,6 +140,13 @@ body.kiosk header,body.kiosk nav.tabs{display:none}
   <div id="aPending"></div>
   <h2>これまでの申請</h2>
   <div class="card tbl" id="aHist"></div>
+</div></section>
+
+<!-- ADMIN: WARNINGS -->
+<section class="view" id="v-warn"><div class="wrap">
+  <h2>遅刻・欠勤の警告</h2>
+  <div class="card"><p class="note" style="margin:0"><b>書面警告</b>：1か月（1日〜月末）に遅刻3回、または無断欠勤2回。<br><b>弁明通知</b>：警告を渡した日から90日以内にまた遅刻か無断欠勤、または連絡なしの欠勤が3日続いたとき。渡してから7日間、本人の説明を待ちます。<br>警告は6か月で消えます。遅刻は理由があっても数え、認めた休みは数えません。<b>契約を終えるかどうかは、必ず人が決めます。</b></p></div>
+  <div id="wList"></div>
 </div></section>
 
 <!-- ADMIN: PEOPLE + SETTINGS -->
@@ -192,6 +204,27 @@ body.kiosk header,body.kiosk nav.tabs{display:none}
   <button class="pri" style="margin-top:10px;width:100%">保存</button>
 </form></div>
 
+<!-- REASON SHEET (staff: English / admin: Japanese) -->
+<div class="sheet" id="rs"><form class="in" id="rsForm">
+  <div class="row" style="justify-content:space-between"><h2 id="rsT" style="margin:0"></h2><button type="button" class="sm" id="rsX"></button></div>
+  <p id="rsWho" style="margin:8px 0"></p>
+  <label for="rsType" id="rsTypeL"></label><select id="rsType"></select>
+  <label for="rsNote" id="rsNoteL"></label><input id="rsNote" maxlength="300">
+  <div id="rsDecBox"><label for="rsDec">判断</label><select id="rsDec"><option value="approved">訳あり（認める）</option><option value="rejected">認めない</option><option value="pending">まだ決めない</option></select></div>
+  <button class="pri" style="margin-top:14px;width:100%" id="rsGo"></button>
+</form></div>
+
+<!-- WARNING RECORD SHEET (admin) -->
+<div class="sheet" id="ws"><form class="in" id="wsForm">
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">渡した書類の記録</h2><button type="button" class="sm" id="wsX">閉じる</button></div>
+  <p id="wsWho" style="margin:8px 0"></p>
+  <label for="wsStep">書類</label><select id="wsStep"></select>
+  <label for="wsDate">本人に渡した日</label><input type="date" id="wsDate" required>
+  <label for="wsSign">受け取りの署名</label><select id="wsSign"><option value="signed">署名あり</option><option value="refused">署名を断られた（立会人をメモに書く）</option></select>
+  <label for="wsNote">メモ（管理者だけに見えます）</label><input id="wsNote" maxlength="500">
+  <button class="pri" style="margin-top:14px;width:100%" id="wsGo">保存</button>
+</form></div>
+
 <!-- JOIN -->
 <div class="sheet" id="jn"><form class="in" id="jForm">
   <h2>Welcome to MSL Office</h2><p class="note">Enter your full name. The admin will see this name in reports.</p>
@@ -235,7 +268,7 @@ window.DEMO=(()=>{
       for(const k of ['in','out']){if(old?.[k])d[k]=old[k];else if(d[k]){d[k].at=now;if(d[k].lat!=null){d[k].dist=dist(d[k],OFF);d[k].near=d[k].dist<=300+Math.min(d[k].acc||0,100)}
         if(k==='in'&&role()==='employee'&&!d[k].near)throw {code:'not_at_office'}}}
       if(data.fix){if(staff()){d.fix={...data.fix,by:cur,at:now};d.log=[...(old?.log||[]),{...d.fix}]}else{d.fix=old?.fix;d.log=old?.log}}}
-    if(c==='leave'&&!sys){if(!old)d.status='pending';else if(data.status&&data.status!==old.status){d.by=cur;d.decidedAt=now}}
+    if(c==='leave'&&!sys){if(!old&&!staff())d.status='pending';else if(!old)d.by=cur;else if(data.status&&data.status!==old.status){d.by=cur;d.decidedAt=now}}
     store[p]=d;notify()}
   const snapDoc=p=>{const d=store[p],ok=d&&canRead(p,d);return {exists:!!ok,id:p.split('/')[1],data:()=>ok?clone(d):undefined}};
   const snapCol=c=>({docs:Object.keys(store).filter(p=>p.startsWith(c+'/')&&canRead(p,store[p])).map(p=>({id:p.slice(c.length+1),data:()=>clone(store[p])}))});
@@ -275,6 +308,10 @@ window.DEMO=(()=>{
     store['leave/l1']={uid:'u_carla',type:'Vacation leave',from:k,to:add(k,1),note:'Family trip',status:'approved',by:'u_owner',at:Date.now()-5*864e5};
     store['leave/l2']={uid:'u_dan',type:'Sick leave',from:add(k,2),to:add(k,2),note:'Doctor appointment',status:'pending',at:Date.now()-36e5};
     if(carlaOff.length)store['leave/l3']={uid:'u_carla',type:'Emergency leave',from:carlaOff[0],to:carlaOff[carlaOff.length-1],note:'',status:'approved',by:'u_juu',at:Date.now()-20*864e5};
+    store['leave/w_dan']={uid:'u_juu',about:'u_dan',kind:'warning',step:'step1',from:add(k,-7),to:add(k,-7),sign:'signed',note:'',status:'approved',by:'u_juu',at:Date.now()-7*864e5};
+    let ri2=0;for(const p of Object.keys(store).filter(x=>x.startsWith('att/')).sort()){const v=store[p];if(v.date===k||!v.in)continue;const t=new Date(v.in.at).toLocaleTimeString('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});if(t<='10:00')continue;
+      const w=[{type:'Traffic / transport',note:'MRT stopped for 20 minutes',status:'approved',by:'u_juu',memo:'電話で連絡あり'},null,{type:'Family / emergency',note:'Took my son to the clinic',status:'pending'},{type:'Overslept / forgot',note:'Overslept',status:'rejected',by:'u_juu'}][ri2++%4];
+      if(w)store[`leave/r_${v.date}_${v.uid}`]={uid:v.uid,kind:'reason',from:v.date,to:v.date,src:'staff',at:v.in.at,...w}}
     store['leave/l4']={uid:'u_ben',type:'Vacation leave',from:add(k,-3),to:add(k,-3),note:'',status:'rejected',by:'u_owner',at:Date.now()-10*864e5};
   })();
   const toast=m=>{const t=document.getElementById('toast');if(t){t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3200)}};
@@ -326,9 +363,34 @@ function periodList(n=8){const out=[];let p=periodOf(today());for(let i=0;i<n;i+
 function fillPer(sel,ja){const cur=sel.value;sel.innerHTML=periodList().map((p,i)=>`<option value="${p.from}|${p.to}">${perLabel(p)}${i===0?(ja?'（今の締め）':' (now)'):''}</option>`).join('');if(cur)sel.value=cur}
 const perVal=sel=>{const [from,to]=sel.value.split('|');return {from,to}};
 
+/* ---------- reasons for late / undertime / absent ----------
+   Saved in the "leave" collection with kind:'reason', so the existing database rules apply:
+   staff can only send "pending", only admins decide, and who/when is recorded. */
+const REASONS={'Traffic / transport':'交通の遅れ','Sick':'体調不良','Family / emergency':'家庭の事情・緊急','Work outside the office':'仕事で外出','Overslept / forgot':'寝坊・忘れ','Other':'その他'};
+const isReason=l=>l.kind==='reason';
+const needsReason=r=>r.status==='absent'||r.late>0||(r.under>0&&r.outM!=null);
+function reasonOf(uid,date){const e=Object.entries(S.leave).find(([,l])=>isReason(l)&&l.uid===uid&&l.from===date);return e?{id:e[0],...e[1]}:null}
+// st: ok = accepted, no = not accepted, wait = admin has not decided, none = nobody gave a reason
+function reasonInfo(uid,r){
+  if(r.status==='leave')return {st:'leave',type:r.L.type,note:r.L.note||'',memo:''};
+  if(!needsReason(r))return null;
+  const R=reasonOf(uid,r.date),ST={approved:'ok',rejected:'no',pending:'wait'};
+  if(R)return {st:ST[R.status]||'wait',type:R.type,note:R.note||'',memo:R.memo||'',R};
+  const q=r.status==='absent'&&Object.values(S.leave).find(l=>!l.kind&&l.uid===uid&&l.status!=='approved'&&l.from<=r.date&&r.date<=l.to);
+  if(q)return {st:ST[q.status]||'wait',type:q.type,note:q.note||'',memo:'',asked:true};
+  return {st:'none',type:'',note:'',memo:''}}
+const RST={ok:['ok','訳あり','Accepted'],no:['bad','認めない','Not accepted'],wait:['warn','確認待ち','Waiting for admin'],none:['bad','理由なし','No reason yet'],leave:['ok','休み（承認済み）','Leave']};
+const reasonType=(t,ja)=>ja?REASONS[t]||ltj(t):t;
+function reasonHTML(uid,r,ja){const i=reasonInfo(uid,r);if(!i||(i.st==='leave'&&!i.note))return '';const [c,j,e]=RST[i.st];
+  const txt=[i.type&&reasonType(i.type,ja)+(i.asked?(ja?'（休み申請）':' (leave request)'):''),i.note,i.memo&&(ja?'管理者メモ：':'Admin: ')+i.memo].filter(Boolean).map(esc).join(' · ');
+  return `<div style="margin-top:2px">${i.st==='leave'?'':`<span class="badge ${c}">${ja?j:e}</span>`}<span class="note">${txt}</span></div>`}
+function reasonBtn(uid,r,ja){if(!needsReason(r))return '';const R=reasonOf(uid,r.date);
+  if(!ja&&R&&R.status!=='pending')return '';
+  return `<button class="sm" data-why="${esc(uid)}|${r.date}|${ja?1:0}">${ja?'理由':R?'Edit reason':'Add reason'}</button>`}
+
 /* ---------- day calculation ---------- */
 function att(uid,date){return S.att[`${date}_${uid}`]}
-function leaveOn(uid,date){return Object.values(S.leave).find(l=>l.uid===uid&&l.status==='approved'&&l.from<=date&&date<=l.to)}
+function leaveOn(uid,date){return Object.values(S.leave).find(l=>!l.kind&&l.uid===uid&&l.status==='approved'&&l.from<=date&&date<=l.to)}
 function isWorkday(date){return set().days.map(Number).includes(dow(date))&&!holidays()[date]}
 function dayInfo(uid,date){
   const a=att(uid,date),st=set(),H=holidays()[date],L=leaveOn(uid,date);
@@ -343,8 +405,10 @@ function dayInfo(uid,date){
   if(r.status!=='present'){r.late=0}
   return r}
 const startOf=uid=>{const m=S.members[uid]||{};return m.start||(m.joined?new Date(m.joined).toLocaleDateString('en-CA',{timeZone:TZ}):'2000-01-01')};
-function sumUp(uid,p){const o={present:0,absent:0,leave:0,late:0,lateMin:0,under:0,worked:0,holWork:0,days:[]};const st=startOf(uid);
-  for(let d=p.from<st?st:p.from;d<=p.to&&d<=today();d=addDays(d,1)){const r=dayInfo(uid,d);o.days.push(r);
+// days before the first punch in this app are never counted (the office was still on paper)
+const firstPunch=()=>Object.values(S.att).reduce((m,a)=>a.in&&a.date<m?a.date:m,today());
+function sumUp(uid,p){const o={present:0,absent:0,leave:0,late:0,lateMin:0,under:0,worked:0,holWork:0,why:{ok:0,no:0,wait:0,none:0},days:[]};const s0=startOf(uid),s1=firstPunch(),st=s0>s1?s0:s1;
+  for(let d=p.from<st?st:p.from;d<=p.to&&d<=today();d=addDays(d,1)){const r=dayInfo(uid,d);o.days.push(r);const w=reasonInfo(uid,r);if(w&&w.st!=='leave')o.why[w.st]++;
     if(r.status==='present'){o.present++;o.worked+=r.worked;if(r.late>0){o.late++;o.lateMin+=r.late}o.under+=r.under;if(r.H)o.holWork++}
     else if(r.status==='absent')o.absent++;else if(r.status==='leave'&&r.work)o.leave++}
   return o}
@@ -360,13 +424,13 @@ function badges(r,admin){const b=[],J=admin;
   if(admin&&r.a?.in){const x=r.a.in;b.push(x.via==='kiosk'?'<span class="badge">iPad</span>':x.dist!=null?`<span class="badge ${x.near?'ok':'warn'}">📍 ${x.dist}m</span>`:'')}
   return b.join('')}
 function statHTML(o){return `<div><b>${o.present}</b><span>Days present</span></div><div><b>${hrs(o.worked)}</b><span>Hours</span></div><div><b>${o.late}</b><span>Late (${o.lateMin}m)</span></div><div><b>${o.under}m</b><span>Undertime</span></div><div><b>${o.absent}</b><span>Absent</span></div><div><b>${o.leave}</b><span>Leave days</span></div>`}
-function dayRows(o,uid,admin){return `<table><tr>${admin?'<th>日付</th><th>出勤</th><th>退勤</th><th>時間</th>':'<th>Date</th><th>In</th><th>Out</th><th>Hours</th>'}<th></th>${admin?'<th></th>':''}</tr>${o.days.slice().reverse().map(r=>`<tr><td>${dLabel(r.date,admin)}</td>
+function dayRows(o,uid,admin){return `<table><tr>${admin?'<th>日付</th><th>出勤</th><th>退勤</th><th>時間</th>':'<th>Date</th><th>In</th><th>Out</th><th>Hours</th>'}<th></th><th></th></tr>${o.days.slice().reverse().map(r=>`<tr><td>${dLabel(r.date,admin)}</td>
   <td>${r.a?.in?.photo&&admin?`<img class="ph" src="${img(r.a.in.photo)}" data-zoom="${esc(r.a.in.photo)}" alt=""> `:''}${fmtMin(r.inM)}</td><td>${r.a?.out?.photo&&admin?`<img class="ph" src="${img(r.a.out.photo)}" data-zoom="${esc(r.a.out.photo)}" alt=""> `:''}${fmtMin(r.outM)}</td>
-  <td>${r.worked?hrs(r.worked):''}</td><td>${badges(r,admin)}</td>${admin?`<td><button class="sm" data-fix="${esc(uid)}|${r.date}">修正</button></td>`:''}</tr>`).join('')}</table>`}
+  <td>${r.worked?hrs(r.worked):''}</td><td>${badges(r,admin)}${reasonHTML(uid,r,admin)}</td><td style="white-space:nowrap">${reasonBtn(uid,r,admin)} ${admin?`<button class="sm" data-fix="${esc(uid)}|${r.date}">修正</button>`:''}</td></tr>`).join('')}</table>`}
 
 /* ---------- render ---------- */
 const TABS_E=[['today','🕘','Today'],['records','📋','Records'],['leave','🌴','Leave'],['me','👤','Me']];
-const TABS_A=[['board','📊','出勤状況'],['report','🧾','集計'],['approve','✅','休み申請'],['admin','⚙️','設定']];
+const TABS_A=[['board','📊','出勤状況'],['report','🧾','集計'],['approve','✅','休み申請'],['warn','⚠️','警告'],['admin','⚙️','設定']];
 function tabs(){const t=role()==='kiosk'?[]:isAdmin()?[['today','🕘','打刻'],...TABS_A,['me','👤','自分']]:TABS_E;
   $('tabs').innerHTML=t.map(([k,i,l])=>`<a href="#${k}" class="${view()===k?'on':''}"><i>${i}</i>${l}</a>`).join('')}
 const view=()=>{if(role()==='kiosk')return 'kiosk';const h=location.hash.slice(1)||'today';return [...TABS_E,...(isAdmin()?TABS_A:[])].some(t=>t[0]===h)?h:'today'};
@@ -377,7 +441,7 @@ function render(){
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   $('who').innerHTML=`${esc(mine().name)}<br><span style="opacity:.7">${esc({owner:'オーナー',admin:'管理者',employee:'Employee'}[role()]||'')}</span>`;
   tabs();
-  ({today:rToday,records:rRecords,leave:rLeave,me:rMe,board:rBoard,report:rReport,approve:rApprove,admin:rAdmin,kiosk:rKiosk})[v]?.();
+  ({today:rToday,records:rRecords,leave:rLeave,me:rMe,board:rBoard,report:rReport,approve:rApprove,warn:rWarn,admin:rAdmin,kiosk:rKiosk})[v]?.();
 }
 function busy(){const a=document.activeElement;return a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)&&a.closest('form,#v-me')}
 
@@ -392,10 +456,14 @@ function rToday(){
   else box=`<div class="row" style="gap:24px"><div><div class="note">IN</div><div class="big-time">${fmtMin(r.inM)}</div></div><div><div class="note">OUT</div><div class="big-time">${fmtMin(r.outM)}</div></div><div><div class="note">HOURS</div><div class="big-time">${hrs(r.worked)}</div></div></div><div style="margin-top:6px">${badges(r)}</div><p style="margin:8px 0 0">Thank you for today!</p>`;
   $('tBox').innerHTML=box;
   const p=periodOf(k);$('tPer').textContent=perLabel(p);$('tStat').innerHTML=statHTML(sumUp(me,p));
+  const W=role()==='owner'?[]:sumUp(me,{from:addDays(k,-20),to:k}).days.filter(r=>reasonInfo(me,r)?.st==='none').reverse();
+  $('tWhy').innerHTML=W.length?`<h2>Please tell us why</h2><div class="card tbl"><table>${W.map(r=>`<tr><td>${dLabel(r.date)}</td><td>${badges(r)}</td><td style="text-align:right">${reasonBtn(me,r,false)}</td></tr>`).join('')}</table></div>`:'';
 }
-function rRecords(){if(!$('rPer').options.length)fillPer($('rPer'));const o=sumUp(me,perVal($('rPer')));$('rStat').innerHTML=statHTML(o);$('rList').innerHTML=o.days.length?dayRows(o,me,false):'<p class="note">No days yet.</p>'}
+function rRecords(){if(!$('rPer').options.length)fillPer($('rPer'));
+  const mo={from:today().slice(0,8)+'01',to:today()},M=sumUp(me,mo).days,nl=M.filter(r=>r.status==='present'&&r.work&&r.late>0).length,na=M.filter(r=>r.status==='absent'&&!['ok','wait'].includes(reasonInfo(me,r).st)).length;
+  $('rMonth').textContent=role()==='owner'?'':`This month: ${nl} late (${WR.late} = written warning) · ${na} unexcused absence (${WR.absent} = written warning)`;const o=sumUp(me,perVal($('rPer')));$('rStat').innerHTML=statHTML(o);$('rList').innerHTML=o.days.length?dayRows(o,me,false):'<p class="note">No days yet.</p>'}
 function rLeave(){
-  const L=Object.entries(S.leave).filter(([,l])=>l.uid===me).sort((a,b)=>b[1].from.localeCompare(a[1].from));
+  const L=Object.entries(S.leave).filter(([,l])=>l.uid===me&&!l.kind).sort((a,b)=>b[1].from.localeCompare(a[1].from));
   $('lList').innerHTML=L.length?L.map(([id,l])=>`<div class="card row"><div style="flex:1"><b>${esc(l.type)}</b> · ${esc(l.from)}${l.to!==l.from?' – '+esc(l.to):''}<div class="note">${esc(l.note||'')}</div></div><span class="badge ${l.status==='approved'?'ok':l.status==='rejected'?'bad':'warn'}">${esc(l.status)}</span>${l.status==='pending'?`<button class="sm" data-lcancel="${esc(id)}">Cancel</button>`:''}</div>`).join(''):'<p class="note">No requests yet.</p>';
 }
 function rMe(){$('meInfo').innerHTML=`<p style="margin:0">${esc(GL.email)}</p>`;if(document.activeElement!==$('meName'))$('meName').value=mine().name||'';$('pinNote').textContent=mine().hasPin?'Your PIN is set. You can change it here.':'Set a 4-digit PIN to check in on the office iPad.'}
@@ -407,15 +475,83 @@ function rBoard(){
   $('bStat').innerHTML=`<div><b>${inN}/${P.length}</b><span>出勤</span></div><div><b>${late}</b><span>遅刻</span></div><div><b>${leave}</b><span>休み</span></div><div><b>${away}</b><span>まだ来ていない</span></div>`;
   $('bList').innerHTML=P.length?`<table><tr><th>名前</th><th>出勤</th><th>退勤</th><th></th><th></th></tr>${rows}</table>`:'<p class="note">まだ社員がいません。社員にURLを送って登録してもらってください。</p>';
 }
+/* ---------- warnings (attendance policy in force from 2026-11-01) ----------
+   Served papers are saved in "leave" with kind:'warning', uid = the admin who recorded it, about = the person,
+   so staff cannot read them. Staff can never create one: the database forces their status to "pending". */
+const WR={from:'2026-11-01',late:3,absent:2,watch:90,reply:7,months:6,row:3};
+const WSTEP={step1:'書面警告（Step 1）',step2:'弁明通知（Step 2）',cleared:'決定：処分なし',ended:'決定：契約終了'};
+const addMonths=(s,n)=>{const d=dObj(s),k=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+n);d.setUTCDate(Math.min(k,new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()));return d.toISOString().slice(0,10)};
+const warnDocs=uid=>Object.entries(S.leave).filter(([,l])=>l.kind==='warning'&&l.about===uid&&l.status==='approved').map(([id,l])=>({id,...l})).sort((a,b)=>a.from.localeCompare(b.from)||a.at-b.at);
+function warnInfo(uid){
+  const k=today(),st=startOf(uid),days=sumUp(uid,{from:st>WR.from?st:WR.from,to:k}).days,ev=[],pend=[];let run=[],long=null;
+  days.forEach(r=>{const i=reasonInfo(uid,r);
+    if(r.status==='present'&&r.work&&r.late>0)ev.push({date:r.date,t:'late',r,i});
+    if(r.status==='absent'){if(i.st==='wait')pend.push(r.date);else if(i.st!=='ok')ev.push({date:r.date,t:'absent',r,i})}
+    if(r.status==='absent'&&i.st==='none'){run.push(r.date);if(run.length>=WR.row)long=run.slice()}else if(r.work)run=[]});
+  const docs=warnDocs(uid),last=docs[docs.length-1],base=last?last.from:'',fresh=ev.filter(e=>e.date>base);
+  let w1=docs.filter(d=>d.step==='step1').pop();if(w1&&k>=addMonths(w1.from,WR.months))w1=null;
+  const cnt=m=>{const x=fresh.filter(e=>e.date.startsWith(m));return {late:x.filter(e=>e.t==='late'),absent:x.filter(e=>e.t==='absent')}};
+  const now=cnt(k.slice(0,7)),o={ev,pend,docs,w1,now,facts:[],lv:'ok',msg:'問題なし'};
+  if(last?.step==='ended')return {...o,lv:'',msg:`契約終了（${last.from}）`};
+  if(last?.step==='step2'){const due=addDays(last.from,WR.reply);return {...o,facts:ev.filter(e=>e.date<=last.from&&(!w1||e.date>w1.from)),lv:k>due?'bad':'warn',msg:k>due?`説明の期限（${due}）が過ぎました。決定を記録してください`:`本人の説明を待っています（${due} まで）`}}
+  const again=w1?fresh.filter(e=>e.date>w1.from&&e.date<=addDays(w1.from,WR.watch)):[];
+  if(again.length)return {...o,facts:again,lv:'bad',msg:'弁明通知（Step 2）の条件に当てはまります',next:'step2'};
+  if(long&&long[long.length-1]>base)return {...o,facts:fresh.filter(e=>long.includes(e.date)),lv:'bad',msg:`連絡なしの欠勤が${long.length}日続いています。弁明通知（Step 2）の条件です`,next:'step2'};
+  for(const m of [...new Set(fresh.map(e=>e.date.slice(0,7)))].reverse()){const c=cnt(m);
+    if(c.late.length>=WR.late||c.absent.length>=WR.absent)return {...o,facts:[...c.late,...c.absent].sort((a,b)=>a.date.localeCompare(b.date)),lv:'bad',msg:`書面警告（Step 1）の条件に当てはまります（${+m.slice(5)}月）`,next:'step1'}}
+  if(w1){const end=addDays(w1.from,WR.watch);return {...o,lv:'warn',msg:k<=end?`警告中：${end} までに遅刻か無断欠勤があると弁明通知`:`警告中：${addMonths(w1.from,WR.months)} に消えます`}}
+  if(now.late.length===WR.late-1||now.absent.length===WR.absent-1)return {...o,lv:'warn',msg:'あと1回で書面警告'};
+  return o}
+const factJ=e=>`${dLabel(e.date,1)} ${e.t==='late'?`遅刻 ${fmtMin(e.r.inM)}（${e.r.late}分）`:'無断欠勤'}${e.i?.type?`・${reasonType(e.i.type,1)}`:e.i?.st==='none'?'・理由なし':''}${e.i?.note?`「${e.i.note}」`:''}`;
+const factE=e=>`${e.date}: ${e.t==='late'?`arrived at ${fmtMin(e.r.inM)} (${e.r.late} minutes late)`:'unexcused absence'}`;
+function rWarn(){const RK={bad:0,warn:1,ok:2,'':3};
+  const L=people().map(([id,m])=>({id,m,w:warnInfo(id)})).sort((a,b)=>RK[a.w.lv]-RK[b.w.lv]);
+  $('wList').innerHTML=L.map(({id,m,w})=>`<div class="card"><div class="row"><b style="font-size:17px">${esc(m.name)}</b><span class="badge ${w.lv}" style="white-space:normal">${esc(w.msg)}</span></div>
+    <div class="note" style="margin-top:4px">今月：遅刻 ${w.now.late.length} / ${WR.late}回 ・ 無断欠勤 ${w.now.absent.length} / ${WR.absent}回${w.docs.length?'（最後の書類を渡した日より後）':''}</div>
+    ${w.pend.length?`<div class="note" style="color:var(--warn)">休みの理由が確認待ち：${w.pend.map(d=>dLabel(d,1)).join('、')}（まだ数えていません）</div>`:''}
+    ${w.facts.length?`<div style="margin-top:6px;font-size:14px">${w.facts.map(e=>`<div>• ${esc(factJ(e))}</div>`).join('')}</div>`:''}
+    ${w.docs.map(d=>`<div class="note" style="margin-top:4px">📄 ${esc(d.from)} ${WSTEP[d.step]||''}・${d.sign==='refused'?'署名を断られた':'署名あり'}${d.note?' — '+esc(d.note):''}（記録：${esc(nameOf(d.uid))}） <button class="sm" data-wdel="${esc(d.id)}">取り消す</button></div>`).join('')}
+    <div class="row" style="margin-top:8px"><button class="sm ${w.next?'pri':''}" data-warn="${esc(id)}">渡した書類を記録</button>${w.facts.length?`<button class="sm" data-wcopy="${esc(id)}">書類用に事実をコピー（英語）</button>`:''}</div></div>`).join('')||'<p class="note">まだ社員がいません。</p>'}
+let warnUid=null;
+function openWarn(uid){warnUid=uid;const w=warnInfo(uid),last=w.docs[w.docs.length-1];
+  $('wsWho').innerHTML=`<b>${esc(nameOf(uid))}</b><br><span class="note">${esc(w.msg)}</span>`;
+  const opts=last?.step==='step2'?['cleared','ended']:['step1','step2'];
+  $('wsStep').innerHTML=opts.map(s=>`<option value="${s}">${WSTEP[s]}</option>`).join('');if(w.next)$('wsStep').value=w.next;
+  $('wsDate').value=today();$('wsDate').max=today();$('wsNote').value='';$('wsSign').value='signed';$('ws').classList.add('on')}
+$('wsX').onclick=()=>$('ws').classList.remove('on');
+$('wsForm').onsubmit=async e=>{e.preventDefault();const b=$('wsGo'),d=$('wsDate').value;b.disabled=true;document.activeElement?.blur();
+  try{await db.collection('leave').add({uid:me,about:warnUid,kind:'warning',step:$('wsStep').value,from:d,to:d,sign:$('wsSign').value,note:$('wsNote').value.trim(),status:'approved',at:Date.now()});$('ws').classList.remove('on');toast('保存しました')}
+  catch{toast('保存できませんでした')}finally{b.disabled=false}};
 let detailUid=null;
+/* ---------- numbers for payroll (no money here: amounts are calculated outside this app) ----------
+   late: every late arrival counts, with or without a reason, in started hours; over 4 hours = half-day absence.
+   absent: not deducted only when the admin accepted the reason or approved the leave (unpaid leave is deducted). */
+function payInfo(uid,p){const o={lates:[],half:[],absent:[],rest:[],todo:[]};
+  sumUp(uid,p).days.forEach(r=>{const i=reasonInfo(uid,r),why=i?[i.type&&reasonType(i.type,1),i.note,i.memo].filter(Boolean).join(' / '):'',st=i?RST[i.st][1]:'';
+    if(r.status==='present'){
+      if(!r.work){if(r.outM!=null)o.rest.push({date:r.date,v:+(r.worked/60).toFixed(2),st:'',why:r.H?.name||''})}
+      else if(r.late>240)o.half.push({date:r.date,v:r.late,st,why});
+      else if(r.late>0)o.lates.push({date:r.date,v:r.late,st,why});
+      if(r.outM==null&&r.date<today())o.todo.push({date:r.date,why:'退勤の打刻なし'});
+    }else if(r.status==='absent'){if(i.st!=='ok')o.absent.push({date:r.date,v:1,st,why});if(i.st==='wait')o.todo.push({date:r.date,why:'休みの理由が確認待ち'})}
+    else if(r.status==='leave'&&r.work&&r.L.type==='Unpaid leave')o.absent.push({date:r.date,v:1,st:'無給休暇',why})});
+  o.lateH=o.lates.reduce((s,x)=>s+Math.ceil(x.v/60),0);o.restD=o.rest.reduce((s,x)=>s+(x.v>4?1:x.v>0?.5:0),0);
+  o.net=Math.max(0,o.absent.length-o.restD);return o}
+function rPay(p){const R=people().map(([id,m])=>[m,payInfo(id,p)]),T=R.flatMap(([m,o])=>o.todo.map(t=>`${esc(m.name)} ${dLabel(t.date,1)} ${t.why}`)),open=p.to>=today();
+  $('pPayT').innerHTML=(open?'<p class="note" style="margin:0 0 6px">この締めはまだ終わっていません（途中の数字です）。</p>':'')+(T.length?`<div class="loc warn" style="margin:0 0 8px"><b>先に確認が必要：${T.length}件</b><br>${T.join('<br>')}</div>`:'')
+  +(R.length?`<table><tr><th>名前</th><th>遅刻（時間の数）</th><th>半日欠勤</th><th>欠勤</th><th>休日出勤</th><th>引く日数（相殺後）</th></tr>${R.map(([m,o])=>`<tr><td><b>${esc(m.name)}</b></td><td>${o.lateH}</td><td>${o.half.length}</td><td>${o.absent.length}</td><td>${o.restD}</td><td><b>${o.net+o.half.length*.5}</b></td></tr>`).join('')}</table><p class="note" style="margin:8px 0 0">遅刻は理由があっても数えます（1分〜60分＝1、61分〜＝2）。4時間を超えたら半日欠勤です。承認した休みと「訳あり」にした欠勤は引きません。無給休暇は引きます。</p>`:'')}
 function rReport(){
   if(!$('pPer').options.length)fillPer($('pPer'),1);const p=perVal($('pPer'));
   const R=people().map(([id,m])=>[id,m,sumUp(id,p)]);
-  $('pTable').innerHTML=R.length?`<table><tr><th>名前</th><th>出勤日数</th><th>勤務時間</th><th>遅刻</th><th>早退</th><th>欠勤</th><th>休み</th><th>祝日出勤</th></tr>${R.map(([id,m,o])=>`<tr><td><a href="#report" data-detail="${esc(id)}"><b>${esc(m.name)}</b></a></td><td>${o.present}</td><td>${hrs(o.worked)}</td><td>${o.late}回（${o.lateMin}分）</td><td>${o.under}分</td><td>${o.absent}</td><td>${o.leave}</td><td>${o.holWork}</td></tr>`).join('')}</table><p class="note" style="margin:8px 0 0">名前を押すと、日ごとの記録が見られます。</p>`:'<p class="note">まだ社員がいません。</p>';
+  $('pTable').innerHTML=R.length?`<table><tr><th>名前</th><th>出勤日数</th><th>勤務時間</th><th>遅刻</th><th>早退</th><th>欠勤</th><th>休み</th><th>祝日出勤</th><th>理由</th></tr>${R.map(([id,m,o])=>`<tr><td><a href="#report" data-detail="${esc(id)}"><b>${esc(m.name)}</b></a></td><td>${o.present}</td><td>${hrs(o.worked)}</td><td>${o.late}回（${o.lateMin}分）</td><td>${o.under}分</td><td>${o.absent}</td><td>${o.leave}</td><td>${o.holWork}</td><td>${['none','wait','no','ok'].filter(s=>o.why[s]).map(s=>`<span class="badge ${RST[s][0]}">${RST[s][1]} ${o.why[s]}</span>`).join('')}</td></tr>`).join('')}</table><p class="note" style="margin:8px 0 0">名前を押すと、日ごとの記録が見られます。</p>`:'<p class="note">まだ社員がいません。</p>';
+  rPay(p);
+  const ORD={none:0,wait:1,no:2,ok:3,leave:4};
+  const W=R.flatMap(([id,m,o])=>o.days.filter(r=>r.status!=='leave'||r.work).map(r=>({id,m,r,i:reasonInfo(id,r)}))).filter(x=>x.i).sort((a,b)=>ORD[a.i.st]-ORD[b.i.st]||b.r.date.localeCompare(a.r.date));
+  $('pWhy').innerHTML=W.length?`<table><tr><th>名前</th><th>日付</th><th>内容と理由</th><th></th></tr>${W.map(x=>`<tr><td><b>${esc(x.m.name)}</b></td><td>${dLabel(x.r.date,1)}</td><td>${badges(x.r,true)}${reasonHTML(x.id,x.r,true)}</td><td>${reasonBtn(x.id,x.r,true)}</td></tr>`).join('')}</table><p class="note" style="margin:8px 0 0">理由なし・確認待ちが上に出ます。「理由」を押すと、理由の記入と判断ができます。</p>`:'<p class="note">この締めに、休み・遅刻・早退はありません。</p>';
   $('pDetail').innerHTML=detailUid&&S.members[detailUid]?`<h2>${esc(nameOf(detailUid))}</h2><div class="card tbl">${dayRows(sumUp(detailUid,p),detailUid,true)}</div>`:'';
 }
 function rApprove(){
-  const L=Object.entries(S.leave).sort((a,b)=>b[1].from.localeCompare(a[1].from));
+  const L=Object.entries(S.leave).filter(([,l])=>!l.kind).sort((a,b)=>b[1].from.localeCompare(a[1].from));
   const pend=L.filter(([,l])=>l.status==='pending');
   $('aPending').innerHTML=pend.length?pend.map(([id,l])=>`<div class="card"><b>${esc(nameOf(l.uid))}</b> · ${esc(ltj(l.type))}<div>${esc(l.from)}${l.to!==l.from?' – '+esc(l.to):''}</div><div class="note">${esc(l.note||'')}</div><div class="row" style="margin-top:8px"><button class="pri sm" data-lok="${esc(id)}">承認</button><button class="bad sm" data-lno="${esc(id)}">却下</button></div></div>`).join(''):'<p class="note">未対応の申請はありません。</p>';
   const H=L.filter(([,l])=>l.status!=='pending');
@@ -454,7 +590,8 @@ async function kSend(photo){const p=kWho;$('kCount').textContent='Saving…';
   try{const r=await GL.rpc('kiosk_punch',{p_uid:p.uid,p_pin:kDigits,p_photo:photo});
     if(r?.error==='wrong pin')return kShow('✕','Wrong PIN','Please try again.',2500);
     if(r?.error==='locked')return kShow('🔒','Locked for 5 minutes','Too many wrong PINs. Ask the admin if you forgot it.',4000);
-    kShow('✓',r.kind==='in'?`Good ${+hm(Date.now()).slice(0,2)<12?'morning':'day'}, ${p.name.split(' ')[0]}!`:`See you, ${p.name.split(' ')[0]}!`,`${r.kind==='in'?'IN':'OUT'} ${hm(r.at)}`)}
+    const lt=r.kind==='in'&&isWorkday(today())?Math.max(0,minOf(r.at)-(toMin(set().start)+(+set().grace||0))):0;
+    kShow('✓',r.kind==='in'?`Good ${+hm(Date.now()).slice(0,2)<12?'morning':'day'}, ${p.name.split(' ')[0]}!`:`See you, ${p.name.split(' ')[0]}!`,`${r.kind==='in'?'IN':'OUT'} ${hm(r.at)}${lt?` · Late ${lt}m. Please add the reason in the app on your phone.`:''}`,lt?6000:3500)}
   catch(e){kShow('!','Could not save',/already done/.test(e.message)?'You already checked out today.':'Check the Wi-Fi and try again.',3000)}}
 
 /* ---------- phone check-in ---------- */
@@ -487,17 +624,42 @@ $('fxX').onclick=()=>$('fx').classList.remove('on');
 $('fxForm').onsubmit=async e=>{e.preventDefault();const {uid,date}=fixKey,ref=db.doc(`att/${date}_${uid}`),fix={in:$('fxIn').value,out:$('fxOut').value,reason:$('fxWhy').value.trim()};
   try{if(att(uid,date))await ref.update({fix});else await ref.set({uid,date,fix});$('fx').classList.remove('on');toast('保存しました')}catch{toast('保存できませんでした')}};
 
+/* ---------- reason sheet ---------- */
+let whyKey=null;
+function openWhy(uid,date,ja){const r=dayInfo(uid,date),R=reasonOf(uid,date),fromStaff=!!R&&R.src!=='admin';whyKey={uid,date,ja,R,fromStaff};
+  $('rsT').textContent=ja?'理由の確認':'Tell us why';$('rsX').textContent=ja?'閉じる':'Close';$('rsGo').textContent=ja?'保存':'Send';
+  $('rsWho').innerHTML=`${ja?`<b>${esc(nameOf(uid))}</b> · `:''}${dLabel(date,ja)} ${badges(r,ja)}${ja?`<div class="note">本人の理由：${fromStaff?esc([reasonType(R.type,1),R.note].filter(Boolean).join(' · ')):'まだ届いていません'}</div>`:''}`;
+  $('rsTypeL').textContent=ja?'理由の種類':'Reason';$('rsType').innerHTML=Object.entries(REASONS).map(([e,j])=>`<option value="${e}">${ja?j:e}</option>`).join('');
+  $('rsType').value=R?.type||(ja?'Other':'Traffic / transport');$('rsType').disabled=ja&&fromStaff;
+  $('rsNoteL').textContent=ja?'管理者メモ（本人にも見えます）':'Details';$('rsNote').placeholder=ja?'電話で連絡あり':'What happened?';$('rsNote').required=!ja;
+  $('rsNote').value=(ja?R?.memo:R?.note)||'';$('rsDecBox').style.display=ja?'':'none';$('rsDec').value=R&&R.status!=='pending'?R.status:'approved';
+  $('rs').classList.add('on')}
+$('rsX').onclick=()=>$('rs').classList.remove('on');
+$('rsForm').onsubmit=async e=>{e.preventDefault();const {uid,date,ja,R,fromStaff}=whyKey,txt=$('rsNote').value.trim();if(!ja&&!txt)return toast('Please write what happened.');
+  const d=ja?{memo:txt,status:$('rsDec').value,...(fromStaff?{}:{type:$('rsType').value})}:{type:$('rsType').value,note:txt,src:'staff'};
+  const btn=$('rsGo');btn.disabled=true;document.activeElement?.blur();
+  try{if(R)await db.doc('leave/'+R.id).update(d);
+    else await db.doc(`leave/r_${date}_${uid}`).set({uid,kind:'reason',from:date,to:date,note:'',status:'pending',src:ja?'admin':'staff',at:Date.now(),...d});
+    $('rs').classList.remove('on');toast(ja?'保存しました':'Sent. Thank you!')}
+  catch{toast(ja?'保存できませんでした':'Could not send. If the admin already decided, please ask them.')}
+  finally{btn.disabled=false}};
+
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{
   const z=e.target.closest('[data-zoom]');if(z){$('zoomImg').src=img(z.dataset.zoom);$('zoom').style.display='grid';return}
   const t=e.target.closest('button,a[data-detail]');if(!t)return;const d=t.dataset;
   if(t.id==='kFileBtn'){$('kFile').click();return}
   if(d.ck)return openSheet(d.ck);
+  if(d.warn)return openWarn(d.warn);
+  if(d.wcopy){const s=warnInfo(d.wcopy).facts.map(factE).join('\n');try{await navigator.clipboard.writeText(`${nameOf(d.wcopy)}\n${s}`);toast('コピーしました')}catch{toast('コピーできませんでした')}return}
+  if(d.wdel&&!confirm('この記録を取り消しますか？'))return;
+  if(d.why){const [u,dt,j]=d.why.split('|');return openWhy(u,dt,j==='1')}
   if(d.fix){const [u,dt]=d.fix.split('|');return openFix(u,dt)}
   if(d.detail){e.preventDefault();detailUid=d.detail;rReport();$('pDetail').scrollIntoView({behavior:'smooth'});return}
   if(d.k)return kOpen(d.k);
   if(d.digit!=null){if(d.digit==='del')kDigits=kDigits.slice(0,-1);else if(kDigits.length<4)kDigits+=d.digit;$('kDots').textContent='●'.repeat(kDigits.length);if(kDigits.length===4)kSnap();return}
   try{
+    if(d.wdel)await db.doc('leave/'+d.wdel).delete();
     if(d.lcancel)await db.doc('leave/'+d.lcancel).delete();
     if(d.lok)await db.doc('leave/'+d.lok).update({status:'approved'});
     if(d.lno)await db.doc('leave/'+d.lno).update({status:'rejected'});
@@ -534,9 +696,13 @@ $('sForm').onsubmit=async e=>{e.preventDefault();
 function csv(rows,name){$('csvN').textContent=name;$('csvT').value=rows.map(r=>r.map(v=>{v=String(v??'');return /[",\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v}).join(',')).join('\n');$('csvS').classList.add('on')}
 $('csvX').onclick=()=>$('csvS').classList.remove('on');
 $('csvC').onclick=async()=>{try{await navigator.clipboard.writeText($('csvT').value);toast('コピーしました')}catch{$('csvT').select();toast('全部選んでコピーしてください')}};
-$('pCsv').onclick=()=>{const p=perVal($('pPer'));csv([['名前','出勤日数','勤務時間','遅刻（回）','遅刻（分）','早退（分）','欠勤','休み（日）','祝日出勤'],...people().map(([id,m])=>{const o=sumUp(id,p);return [m.name,o.present,hrs(o.worked),o.late,o.lateMin,o.under,o.absent,o.leave,o.holWork]})],`集計_${p.from}_${p.to}.csv`)};
-$('pDtr').onclick=()=>{const p=perVal($('pPer'));const ST={present:'出勤',absent:'欠勤',leave:'休み',off:'休日','':''};const rows=[['名前','日付','曜日','出勤','退勤','勤務時間','遅刻（分）','早退（分）','状態','祝日','休みの種類','修正','修正の理由']];
-  people().forEach(([id,m])=>sumUp(id,p).days.forEach(r=>rows.push([m.name,r.date,DOWJ[dow(r.date)],fmtMin(r.inM),fmtMin(r.outM),r.worked?hrs(r.worked):'',r.late||'',r.outM!=null&&r.under?r.under:'',ST[r.status]??r.status,r.H?.name||'',r.L?ltj(r.L.type):'',r.a?.fix?'あり':'',r.a?.fix?.reason||''])));
+$('pCsv').onclick=()=>{const p=perVal($('pPer'));csv([['名前','出勤日数','勤務時間','遅刻（回）','遅刻（分）','早退（分）','欠勤','休み（日）','祝日出勤','訳あり','認めない','確認待ち','理由なし'],...people().map(([id,m])=>{const o=sumUp(id,p);return [m.name,o.present,hrs(o.worked),o.late,o.lateMin,o.under,o.absent,o.leave,o.holWork,o.why.ok,o.why.no,o.why.wait,o.why.none]})],`集計_${p.from}_${p.to}.csv`)};
+$('pPay').onclick=()=>{const p=perVal($('pPer')),rows=[['名前','種類','日付','値','判断','理由']];
+  people().forEach(([id,m])=>{const o=payInfo(id,p),add=(k,L)=>L.forEach(x=>rows.push([m.name,k,x.date,x.v??'',x.st||'',x.why||'']));
+    rows.push([m.name,'対象',p.from,p.to,p.to>=today()?'途中':'','']);add('遅刻',o.lates);add('半日欠勤',o.half);add('欠勤',o.absent);add('休日出勤',o.rest);add('要確認',o.todo)});
+  csv(rows,`給与用_${p.from}_${p.to}.csv`)};
+$('pDtr').onclick=()=>{const p=perVal($('pPer'));const ST={present:'出勤',absent:'欠勤',leave:'休み',off:'休日','':''};const rows=[['名前','日付','曜日','出勤','退勤','勤務時間','遅刻（分）','早退（分）','状態','祝日','休みの種類','修正','修正の理由','理由の確認','理由の種類','本人の説明','管理者メモ']];
+  people().forEach(([id,m])=>sumUp(id,p).days.forEach(r=>{const w=reasonInfo(id,r);rows.push([m.name,r.date,DOWJ[dow(r.date)],fmtMin(r.inM),fmtMin(r.outM),r.worked?hrs(r.worked):'',r.late||'',r.outM!=null&&r.under?r.under:'',ST[r.status]??r.status,r.H?.name||'',r.L?ltj(r.L.type):'',r.a?.fix?'あり':'',r.a?.fix?.reason||'',w?RST[w.st][1]:'',w?.type?reasonType(w.type,1):'',w?.note||'',w?.memo||''])}));
   csv(rows,`日ごと_${p.from}_${p.to}.csv`)};
 addEventListener('hashchange',()=>{document.querySelectorAll('.sheet.on').forEach(x=>{if(x.id!=='jn')x.classList.remove('on')});render()});
 
